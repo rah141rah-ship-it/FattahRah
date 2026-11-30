@@ -76,6 +76,18 @@ app.get("/api/v1/documents/:id", async (request, reply) => {
   return result.rows[0];
 });
 
+app.get("/api/v1/documents/:id/versions", async (request, reply) => {
+  const id = Number(request.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid document id" });
+  const document = await pool.query("SELECT id FROM documents WHERE id=$1 AND published_at IS NOT NULL", [id]);
+  if (!document.rowCount) return reply.code(404).send({ code: "NOT_FOUND", message: "Document not found" });
+  const versions = await pool.query(
+    "SELECT id,version_number,change_summary,effective_from,review_status,published_at FROM document_versions WHERE document_id=$1 AND review_status IN ('PUBLISHED','ARCHIVED') ORDER BY version_number DESC",
+    [id]
+  );
+  return { items: versions.rows };
+});
+
 app.post("/api/v1/admin/documents", { preHandler: requireRole("editor") }, async (request, reply) => {
   const parsed = draftSchema.safeParse(request.body);
   if (!parsed.success) return badInput(reply, parsed.error, request);
