@@ -3,7 +3,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { draftSchema, reviewSchema, publishSchema } from "./validation.js";
+import { draftSchema, versionSchema, reviewSchema, publishSchema } from "./validation.js";
 
 const { Pool } = pg;
 const required = ["DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
@@ -19,7 +19,7 @@ await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
 
 app.decorateRequest("principal", null);
 app.addHook("preHandler", async (request, reply) => {
-  if (request.url === "/health") return;
+  if (request.url === "/health" || (request.method === "GET" && request.url.startsWith("/api/v1/documents"))) return;
   const header = request.headers.authorization || "";
   if (!header.startsWith("Bearer ")) return reply.code(401).send({ code: "UNAUTHENTICATED", message: "Bearer token required", request_id: request.id });
   try {
@@ -88,6 +88,48 @@ app.get("/api/v1/documents/:id/versions", async (request, reply) => {
   return { items: versions.rows };
 });
 
+app.get("/api/v1/documents/search", async (request, reply) => {
+  const query = typeof request.query?.q === "string" ? request.query.q.trim() : "";
+  if (query.length < 2 || query.length > 120) {
+    return reply.code(400).send({ code: "INVALID_QUERY", message: "Search query must contain 2 to 120 characters" });
+  }
+  const limit = Math.min(Math.max(Number(request.query?.limit) || 25, 1), 100);
+  const offset = Math.max(Number(request.query?.offset) || 0, 0);
+  const pattern = `%${query}%`;
+  const result = await pool.query(
+    `SELECT d.id,d.title,d.category,d.issuer,d.document_number,d.status,
+            v.version_number,v.source_name,v.source_url
+       FROM documents d
+       JOIN document_versions v ON v.id=d.current_version_id
+      WHERE d.published_at IS NOT NULL
+        AND (d.title ILIKE $1 OR d.category ILIKE $1 OR d.issuer ILIKE $1
+             OR d.document_number ILIKE $1 OR v.body_text ILIKE $1)
+      ORDER BY d.updated_at DESC
+      LIMIT $2 OFFSET $3`,
+    [pattern,limit,offset]
+  );
+  return { items: result.rows, query, limit, offset };
+});
+
+app.get("/api/v1/documents/:id/versions/:versionId", async (request, reply) => {
+  const documentId = Number(request.params.id);
+  const versionId = Number(request.params.versionId);
+  if (!Number.isSafeInteger(documentId) || documentId < 1 ||
+      !Number.isSafeInteger(versionId) || versionId < 1) {
+    return reply.code(400).send({ code: "INVALID_ID", message: "Invalid document or version id" });
+  }
+  const result = await pool.query(
+    `SELECT id,document_id,version_number,body_text,source_name,source_url,
+            change_summary,effective_from,review_status,published_at
+       FROM document_versions
+      WHERE document_id=$1 AND id=$2 AND review_status IN ('PUBLISHED','ARCHIVED')
+        AND EXISTS (SELECT 1 FROM documents d WHERE d.id=$1 AND d.published_at IS NOT NULL)`,
+    [documentId,versionId]
+  );
+  if (!result.rowCount) return reply.code(404).send({ code: "NOT_FOUND", message: "Published version not found" });
+  return result.rows[0];
+});
+
 app.post("/api/v1/admin/documents", { preHandler: requireRole("editor") }, async (request, reply) => {
   const parsed = draftSchema.safeParse(request.body);
   if (!parsed.success) return badInput(reply, parsed.error, request);
@@ -119,7 +161,7 @@ app.post("/api/v1/admin/documents", { preHandler: requireRole("editor") }, async
 app.post("/api/v1/admin/documents/:id/versions", { preHandler: requireRole("editor") }, async (request, reply) => {
   const documentId = Number(request.params.id);
   if (!Number.isSafeInteger(documentId) || documentId < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid document id" });
-  const parsed = draftSchema.safeParse(request.body);
+  const parsed = versionSchema.safeParse(request.body);
   if (!parsed.success) return badInput(reply, parsed.error, request);
   const d = parsed.data;
   const client = await pool.connect();
@@ -149,13 +191,25 @@ app.post("/api/v1/admin/documents/:id/versions", { preHandler: requireRole("edit
 app.post("/api/v1/admin/versions/:id/submit", { preHandler: requireRole("editor") }, async (request, reply) => {
   const id = Number(request.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid version id" });
-  const result = await pool.query(
-    "UPDATE document_versions SET review_status='IN_REVIEW' WHERE id=$1 AND created_by=$2 AND review_status='DRAFT' RETURNING id,document_id",
-    [id,request.principal.subject]
-  );
-  if (!result.rowCount) return reply.code(409).send({ code: "INVALID_TRANSITION", message: "Draft cannot be submitted" });
-  await pool.query("INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES($1,'SUBMITTED_FOR_REVIEW','document_version',$2)",[request.principal.subject,String(id)]);
-  return { id, workflow_status: "IN_REVIEW" };
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "UPDATE document_versions SET review_status='IN_REVIEW' WHERE id=$1 AND created_by=$2 AND review_status='DRAFT' RETURNING id",
+      [id,request.principal.subject]
+    );
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return reply.code(409).send({ code: "INVALID_TRANSITION", message: "Draft cannot be submitted" });
+    }
+    await audit(client,request.principal.subject,"SUBMITTED_FOR_REVIEW","document_version",id);
+    await client.query("COMMIT");
+    return { id, workflow_status: "IN_REVIEW" };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    request.log.error(error);
+    return reply.code(500).send({ code: "INTERNAL_ERROR", message: "Could not submit draft", request_id: request.id });
+  } finally { client.release(); }
 });
 
 app.post("/api/v1/admin/versions/:id/review", { preHandler: requireRole("reviewer") }, async (request, reply) => {
