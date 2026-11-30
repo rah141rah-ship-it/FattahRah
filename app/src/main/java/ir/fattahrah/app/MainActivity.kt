@@ -1,0 +1,110 @@
+package ir.fattahrah.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Green = Color(0xFF168447)
+private val Red = Color(0xFFD9272E)
+private val Navy = Color(0xFF17283D)
+private val Canvas = Color(0xFFF4F7F5)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary=Green, secondary=Red, background=Canvas, surface=Color.White, onSurface=Navy)) {
+                FattahRahHome()
+            }
+        }
+    }
+}
+
+private data class Section(val title:String, val description:String, val icon:ImageVector)
+private val sections = listOf(
+    Section("قوانین و مقررات","قوانین مادر و مصوبات",Icons.Outlined.Gavel),
+    Section("آیین‌نامه‌ها","آیین‌نامه‌ها و دستورالعمل‌ها",Icons.Outlined.Description),
+    Section("ضوابط فنی","نشریات و استانداردهای راه",Icons.Outlined.AccountTree),
+    Section("آرای قضایی","آرا و نظریات مرتبط",Icons.Outlined.Balance),
+    Section("آخرین تغییرات","اصلاحیه‌ها و مصوبات جدید",Icons.Outlined.History),
+    Section("دستیار هوشمند","پاسخ مستند به پرسش‌ها",Icons.Outlined.Psychology),
+    Section("اسناد ذخیره‌شده","کتابخانه آفلاین شما",Icons.Outlined.Download),
+    Section("منابع رسمی","مراجع و شناسنامه اسناد",Icons.Outlined.Verified)
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FattahRahHome() {
+    var query by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    Scaffold(
+        topBar = { TopAppBar(title={ Column(horizontalAlignment=Alignment.End) {
+            Text("فتاح‌راه",fontWeight=FontWeight.Bold,color=Navy,fontSize=22.sp)
+            Text("دانش راه، قانون راه، ایمنی راه",fontSize=11.sp,color=Color.Gray)
+        }}) },
+        containerColor=Canvas
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp), horizontalAlignment=Alignment.End) {
+            Card(colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.End) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("F",fontSize=42.sp,fontWeight=FontWeight.Black,color=Color.White)
+                        Spacer(Modifier.width(12.dp))
+                        Text("فتاح‌راه",fontSize=26.sp,fontWeight=FontWeight.Bold,color=Color.White)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("مرجع جامع قوانین و مقررات راه، راهداری و حمل‌ونقل جاده‌ای ایران و سایر قوانین و مقررات مرتبط",color=Color.White,textAlign=TextAlign.End,lineHeight=23.sp,fontSize=13.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Row { Box(Modifier.size(28.dp,4.dp).background(Green)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Color.White)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Red)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("جست‌وجوی عنوان قانون، ماده یا موضوع...")},leadingIcon={Icon(Icons.Outlined.Search,contentDescription="جست‌وجو")},shape=RoundedCornerShape(16.dp))
+            Spacer(Modifier.height(14.dp))
+            Text(selected ?: "دسترسی سریع به کتابخانه تخصصی",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
+            Spacer(Modifier.height(8.dp))
+            if (selected != null) {
+                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                    Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
+                        Text("این بخش در حال آماده‌سازی است.",fontWeight=FontWeight.Bold)
+                        Text("اسناد پس از دریافت از منابع رسمی و بررسی اعتبار منتشر می‌شوند.",textAlign=TextAlign.End,color=Color.Gray)
+                        TextButton(onClick={selected=null}) { Text("بازگشت") }
+                    }
+                }
+            } else {
+                LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=20.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    items(sections) { item ->
+                        Card(onClick={selected=item.title},modifier=Modifier.fillMaxWidth().height(122.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp)) {
+                            Column(Modifier.fillMaxSize().padding(13.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.SpaceBetween) {
+                                Icon(item.icon,contentDescription=null,tint=Green,modifier=Modifier.size(27.dp))
+                                Column(horizontalAlignment=Alignment.End) {
+                                    Text(item.title,fontWeight=FontWeight.Bold,color=Navy,fontSize=14.sp)
+                                    Text(item.description,color=Color.Gray,fontSize=10.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
