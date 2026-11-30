@@ -1,0 +1,37 @@
+# فتاح‌راه — سرویس مرکزی (Backend)
+
+این پوشه پیاده‌سازی اولیه API مرکزی است؛ هنوز روی میزبان عمومی مستقر نشده و هیچ نشانی عملیاتی برای اپلیکیشن اندروید ندارد.
+
+## فناوری
+Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC/JWT از طریق JWKS.
+
+## متغیرهای محیطی
+- DATABASE_URL
+- OIDC_ISSUER
+- OIDC_AUDIENCE
+- OIDC_JWKS_URL
+- OIDC_ROLES_CLAIM (اختیاری؛ پیش‌فرض roles)
+- PORT (اختیاری؛ پیش‌فرض 8080)
+- PGSSL=disable فقط برای توسعه محلی؛ محیط عملیاتی باید TLS معتبر دیتابیس داشته باشد.
+
+## راه‌اندازی
+1. PostgreSQL ایجاد کنید.
+2. فایل migrations/001_initial.sql را اجرا کنید.
+3. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
+4. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
+5. npm ci و سپس npm start را اجرا کنید.
+
+## API اولیه
+- GET /health
+- GET /api/v1/documents
+- GET /api/v1/documents/:id
+- POST /api/v1/admin/documents (editor)
+- POST /api/v1/admin/versions/:id/submit (editor)
+- POST /api/v1/admin/versions/:id/review (reviewer)
+- POST /api/v1/admin/versions/:id/publish (publisher)
+
+## محدودیت فعلی
+- هنوز سرویس OIDC، پایگاه داده و میزبان عملیاتی برای پروژه انتخاب و پیکربندی نشده‌اند.
+- endpointهای مدیریتی بدون توکن معتبر صادرشده از ارائه‌دهنده OIDC کار نمی‌کنند.
+- ثبت درخواست‌ها در audit log به‌صورت append-only در سطح دیتابیس محافظت شده است؛ مجوزهای نقش باید در IdP نیز درست تعریف شوند.
+- برای بهره‌برداری عمومی، بازبینی امنیتی، تست یکپارچگی با PostgreSQL، پشتیبان‌گیری و سیاست نگهداری داده لازم است.
