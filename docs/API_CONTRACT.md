@@ -60,6 +60,10 @@
 | GET /documents/{id}/versions | عمومی | تاریخچه نسخه‌های منتشرشده |
 | GET /documents/{id}/versions/{versionId} | عمومی | متن یک نسخه مشخص |
 | GET /search | عمومی | جست‌وجوی عنوان، متن، ماده، موضوع و مرجع |
+| GET /admin/session | editor / reviewer / publisher | اطلاعات نقش‌های نشست مدیریتی |
+| GET /admin/documents | editor / reviewer / publisher | فهرست اسناد در گردش‌کار مدیریتی |
+| GET /admin/versions?status=... | editor / reviewer / publisher | فهرست نسخه‌ها بر اساس وضعیت |
+| GET /admin/versions/{id} | editor / reviewer / publisher | مشاهده متن کامل نسخه برای بازبینی |
 | POST /admin/documents | editor | ایجاد پیش‌نویس |
 | PUT /admin/documents/{id} | editor | ویرایش فراداده پیش‌نویس |
 | POST /admin/documents/{id}/versions | editor | ثبت نسخه پیشنهادی جدید |
