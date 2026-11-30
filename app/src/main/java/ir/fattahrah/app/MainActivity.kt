@@ -1,6 +1,8 @@
 package ir.fattahrah.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -248,6 +251,9 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                         }
                     }
                 }
+                selected == "منابع رسمی" -> {
+                    OfficialSourcesScreen(onBack={selected=null})
+                }
                 selected != null -> {
                     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
                         Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
@@ -284,5 +290,112 @@ private fun MetadataLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween) {
         Text(value,fontSize=12.sp,color=Navy)
         Text("$label:",fontSize=12.sp,color=Color.Gray)
+    }
+}
+
+
+private data class OfficialSource(
+    val title: String,
+    val description: String,
+    val url: String,
+    val role: String
+)
+
+private val officialSources = listOf(
+    OfficialSource(
+        "سامانه ملی قوانین و مقررات جمهوری اسلامی ایران",
+        "جست‌وجوی قوانین و مقررات و بررسی اطلاعات و وضعیت اسناد.",
+        "https://qavanin.ir",
+        "مرجع ملی قوانین و مقررات"
+    ),
+    OfficialSource(
+        "پایگاه ملی اطلاع‌رسانی قوانین و مقررات",
+        "درگاه اطلاع‌رسانی و دسترسی به مقررات منتشرشده.",
+        "https://dotic.ir",
+        "پایگاه اطلاع‌رسانی حقوقی"
+    ),
+    OfficialSource(
+        "روزنامه رسمی جمهوری اسلامی ایران",
+        "مرجع انتشار رسمی آگهی‌ها، قوانین و مقررات؛ نشانی سامانه ممکن است به مسیر جدید منتقل شود.",
+        "https://rrk.ir",
+        "مرجع انتشار رسمی"
+    ),
+    OfficialSource(
+        "سازمان راهداری و حمل‌ونقل جاده‌ای",
+        "اطلاعیه‌ها، دستورالعمل‌ها و اطلاعات سازمانی حوزه راهداری و حمل‌ونقل جاده‌ای.",
+        "https://www.rmto.ir",
+        "منبع سازمانی تخصصی"
+    )
+)
+
+@Composable
+private fun OfficialSourcesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.End
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick=onBack) { Text("بازگشت") }
+            Text("منابع رسمی و سازمانی",fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
+        }
+        Card(
+            Modifier.fillMaxWidth(),
+            colors=CardDefaults.cardColors(containerColor=Color(0xFFFFF7E8)),
+            shape=RoundedCornerShape(14.dp)
+        ) {
+            Text(
+                "توجه: درج یک نشانی در این فهرست به معنی تأیید خودکار هر سند نیست. اعتبار، متن نهایی، اصلاحیه‌ها و تاریخ لازم‌الاجرا شدن هر سند باید جداگانه بررسی شود.",
+                Modifier.fillMaxWidth().padding(13.dp),
+                textAlign=TextAlign.End,
+                color=Navy,
+                fontSize=12.sp,
+                lineHeight=21.sp
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        LazyColumn(
+            Modifier.weight(1f),
+            verticalArrangement=Arrangement.spacedBy(10.dp),
+            contentPadding=PaddingValues(bottom=18.dp)
+        ) {
+            items(officialSources.size) { index ->
+                val source = officialSources[index]
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors=CardDefaults.cardColors(containerColor=Color.White),
+                    shape=RoundedCornerShape(15.dp)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalAlignment=Alignment.End
+                    ) {
+                        Text(source.title,fontWeight=FontWeight.Bold,color=Navy,fontSize=14.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(source.role,color=Green,fontSize=11.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(source.description,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,color=Color.Gray,fontSize=12.sp,lineHeight=21.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text(source.url,color=Navy,fontSize=11.sp)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick={
+                                val intent=Intent(Intent.ACTION_VIEW,Uri.parse(source.url))
+                                context.startActivity(intent)
+                            },
+                            modifier=Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Outlined.OpenInNew,contentDescription=null)
+                            Spacer(Modifier.width(7.dp))
+                            Text("باز کردن وبگاه")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
