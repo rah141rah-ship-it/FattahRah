@@ -316,10 +316,13 @@ app.post("/api/v1/admin/versions/:id/publish", { preHandler: requireRole("publis
   try {
     await client.query("BEGIN");
     const found = await client.query(
-      "SELECT v.document_id,v.reviewed_by,d.created_by FROM document_versions v JOIN documents d ON d.id=v.document_id WHERE v.id=$1 AND v.review_status='APPROVED' FOR UPDATE",
+      "SELECT v.document_id,v.reviewed_by,v.created_by AS version_created_by,d.created_by AS document_created_by FROM document_versions v JOIN documents d ON d.id=v.document_id WHERE v.id=$1 AND v.review_status='APPROVED' FOR UPDATE",
       [id]
     );
-    if (!found.rowCount || found.rows[0].reviewed_by === request.principal.subject || found.rows[0].created_by === request.principal.subject) {
+    if (!found.rowCount ||
+        found.rows[0].reviewed_by === request.principal.subject ||
+        found.rows[0].version_created_by === request.principal.subject ||
+        found.rows[0].document_created_by === request.principal.subject) {
       await client.query("ROLLBACK");
       return reply.code(409).send({ code: "NOT_APPROVED", message: "Only independently approved versions can be published" });
     }
