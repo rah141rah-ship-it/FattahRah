@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 const env = import.meta.env;
@@ -184,8 +184,6 @@ function App() {
 
   async function signOut() {
     if (!manager) return;
-    await manager.removeUser();
-    setUser(null); setSession(null); setDocuments([]); setVersions([]);
     await manager.signoutRedirect();
   }
 
