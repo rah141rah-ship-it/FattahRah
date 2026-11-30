@@ -32,6 +32,7 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - GET /api/v1/admin/session (editor/reviewer/publisher)
 - GET /api/v1/admin/documents (editor/reviewer/publisher)
 - GET /api/v1/admin/versions?status=... (editor/reviewer/publisher)
+- GET /api/v1/admin/versions/:id (editor/reviewer/publisher)
 - POST /api/v1/admin/documents (editor)
 - POST /api/v1/admin/documents/:id/versions (editor)
 - POST /api/v1/admin/versions/:id/submit (editor)
