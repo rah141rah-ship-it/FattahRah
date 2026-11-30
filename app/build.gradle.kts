@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt")
 }
 val apiBaseUrl = providers.gradleProperty("FATTAHRAH_API_BASE_URL").orElse("").get()
+val ownerMode = providers.gradleProperty("FATTAHRAH_OWNER_MODE").orElse("false").get().toBoolean()
 val escapedApiBaseUrl = apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
 android {
     namespace = "ir.fattahrah.app"
@@ -16,6 +17,7 @@ android {
         versionCode = 4
         versionName = "0.4.0"
         buildConfigField("String", "API_BASE_URL", "\"$escapedApiBaseUrl\"")
+        buildConfigField("boolean", "OWNER_MODE", ownerMode.toString())
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
