@@ -57,7 +57,18 @@ CREATE INDEX IF NOT EXISTS audit_entity_idx ON audit_events(entity_type, entity_
 
 CREATE OR REPLACE FUNCTION prevent_published_version_mutation() RETURNS trigger AS $$
 BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.review_status IN ('PUBLISHED','ARCHIVED') THEN
+      RAISE EXCEPTION 'Published document versions cannot be deleted';
+    END IF;
+    RETURN OLD;
+  END IF;
   IF OLD.review_status IN ('PUBLISHED','ARCHIVED') THEN
+    IF OLD.review_status = 'PUBLISHED'
+       AND NEW.review_status = 'ARCHIVED'
+       AND (to_jsonb(NEW) - 'review_status') = (to_jsonb(OLD) - 'review_status') THEN
+      RETURN NEW;
+    END IF;
     RAISE EXCEPTION 'Published document versions are immutable';
   END IF;
   RETURN NEW;
