@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.fattahrah.app.data.DocumentEntity
+import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.toFtsExpression
 import kotlinx.coroutines.delay
@@ -66,6 +67,22 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     var selectedDocument by remember { mutableStateOf<DocumentEntity?>(null) }
     var results by remember { mutableStateOf<List<DocumentEntity>>(emptyList()) }
     var searchError by remember { mutableStateOf(false) }
+    var historyVisible by remember { mutableStateOf(false) }
+    var historyVersions by remember { mutableStateOf<List<DocumentVersionEntity>>(emptyList()) }
+    var historyLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(historyVisible, selectedDocument?.id) {
+        val docId = selectedDocument?.id
+        if (historyVisible && docId != null) {
+            historyLoading = true
+            historyVersions = try {
+                database.documentVersionDao().getHistory(docId)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            historyLoading = false
+        }
+    }
 
     LaunchedEffect(query) {
         if (query.isBlank()) {
@@ -122,22 +139,74 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                     val doc = selectedDocument!!
                     Text(doc.title,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=18.sp)
                     Spacer(Modifier.height(8.dp))
-                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
-                        Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
-                            MetadataLine("دسته‌بندی",doc.category)
-                            MetadataLine("مرجع",doc.issuer.ifBlank { "ثبت نشده" })
-                            MetadataLine("شماره سند",doc.documentNumber.ifBlank { "ثبت نشده" })
-                            MetadataLine("تاریخ تصویب",doc.approvalDate.ifBlank { "ثبت نشده" })
-                            MetadataLine("تاریخ انتشار",doc.publicationDate.ifBlank { "ثبت نشده" })
-                            MetadataLine("تاریخ اجرا",doc.effectiveDate.ifBlank { "ثبت نشده" })
-                            MetadataLine("وضعیت اعتبار",doc.status)
-                            Spacer(Modifier.height(12.dp))
-                            Divider()
-                            Spacer(Modifier.height(12.dp))
-                            Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
-                            Spacer(Modifier.height(12.dp))
-                            Text("منبع: ${doc.sourceName.ifBlank { "ثبت نشده" }}",color=Color.Gray,fontSize=12.sp)
-                            TextButton(onClick={selectedDocument=null}) { Text("بازگشت") }
+                    if (historyVisible) {
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                            TextButton(onClick={historyVisible=false}) { Text("بازگشت به متن سند") }
+                            Text("تاریخچه نسخه‌ها",fontWeight=FontWeight.Bold,color=Navy,fontSize=16.sp)
+                        }
+                        when {
+                            historyLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                            historyVersions.isEmpty() -> Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
+                                    Text("هنوز نسخه‌ای برای این سند ثبت نشده است.",fontWeight=FontWeight.Bold,color=Navy)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text("نسخه‌های بعدی پس از ثبت اصلاحیه یا انتشار نسخه جدید در این بخش نگهداری می‌شوند. نبود تاریخچه به معنی نبود اصلاحیه نیست.",textAlign=TextAlign.End,color=Color.Gray,lineHeight=22.sp)
+                                }
+                            }
+                            else -> LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+                                items(historyVersions.size) { index ->
+                                    val version = historyVersions[index]
+                                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(14.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.End) {
+                                            Text(version.versionLabel.ifBlank { "نسخه بدون برچسب" },fontWeight=FontWeight.Bold,color=Navy)
+                                            MetadataLine("وضعیت ثبت‌شده",version.status)
+                                            MetadataLine("تاریخ اثرگذاری",version.effectiveFrom.ifBlank { "ثبت نشده" })
+                                            MetadataLine("تاریخ ثبت",java.text.DateFormat.getDateTimeInstance().format(java.util.Date(version.recordedAt)))
+                                            Text("منبع: ${version.sourceName.ifBlank { "ثبت نشده" }}",fontSize=11.sp,color=Color.Gray)
+                                            if (version.changeSummary.isNotBlank()) Text("شرح تغییر: ${version.changeSummary}",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontSize=12.sp,color=Color.Gray)
+                                            Spacer(Modifier.height(8.dp))
+                                            Text("متن این نسخه",fontWeight=FontWeight.SemiBold,color=Green)
+                                            Text(version.bodyText.ifBlank { "متنی برای این نسخه ذخیره نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=23.sp)
+                                            Spacer(Modifier.height(8.dp))
+                                            TextButton(onClick={
+                                                historyVisible=false
+                                                // The document view remains the current catalogue text.
+                                            }) { Text("بازگشت به نسخه جاری") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                            Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
+                                MetadataLine("دسته‌بندی",doc.category)
+                                MetadataLine("مرجع",doc.issuer.ifBlank { "ثبت نشده" })
+                                MetadataLine("شماره سند",doc.documentNumber.ifBlank { "ثبت نشده" })
+                                MetadataLine("تاریخ تصویب",doc.approvalDate.ifBlank { "ثبت نشده" })
+                                MetadataLine("تاریخ انتشار",doc.publicationDate.ifBlank { "ثبت نشده" })
+                                MetadataLine("تاریخ اجرا",doc.effectiveDate.ifBlank { "ثبت نشده" })
+                                MetadataLine("وضعیت اعتبار",doc.status)
+                                Spacer(Modifier.height(12.dp))
+                                Divider()
+                                Spacer(Modifier.height(12.dp))
+                                Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
+                                Spacer(Modifier.height(12.dp))
+                                Text("منبع: ${doc.sourceName.ifBlank { "ثبت نشده" }}",color=Color.Gray,fontSize=12.sp)
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick={
+                                        historyVisible=true
+                                        historyLoading=true
+                                    },
+                                    modifier=Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Outlined.History,contentDescription=null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("مشاهده تاریخچه نسخه‌ها")
+                                }
+                                TextButton(onClick={selectedDocument=null; historyVisible=false; historyVersions=emptyList()}) { Text("بازگشت") }
+                            }
                         }
                     }
                 }
