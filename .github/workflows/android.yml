@@ -38,10 +38,10 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ inputs.owner_mode || false }}"
+        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.owner_mode && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
+          name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
