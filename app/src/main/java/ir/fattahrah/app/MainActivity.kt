@@ -70,6 +70,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     var historyVisible by remember { mutableStateOf(false) }
     var historyVersions by remember { mutableStateOf<List<DocumentVersionEntity>>(emptyList()) }
     var historyLoading by remember { mutableStateOf(false) }
+    var compareVersion by remember { mutableStateOf<DocumentVersionEntity?>(null) }
 
     LaunchedEffect(historyVisible, selectedDocument?.id) {
         val docId = selectedDocument?.id
@@ -165,6 +166,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                             Text("منبع: ${version.sourceName.ifBlank { "ثبت نشده" }}",fontSize=11.sp,color=Color.Gray)
                                             if (version.changeSummary.isNotBlank()) Text("شرح تغییر: ${version.changeSummary}",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontSize=12.sp,color=Color.Gray)
                                             Spacer(Modifier.height(8.dp))
+                                            TextButton(onClick={compareVersion=version}) { Text("مقایسه با نسخه جاری") }
                                             Text("متن این نسخه",fontWeight=FontWeight.SemiBold,color=Green)
                                             Text(version.bodyText.ifBlank { "متنی برای این نسخه ذخیره نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=23.sp)
                                             Spacer(Modifier.height(8.dp))
