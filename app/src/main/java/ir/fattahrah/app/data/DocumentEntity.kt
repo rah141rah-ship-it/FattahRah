@@ -12,7 +12,15 @@ object DocumentStatus {
     const val UNVERIFIED = "بررسی‌نشده"
 }
 
-@Entity(tableName = "documents", indices = [Index("category"), Index("status"), Index("updatedAt")])
+@Entity(
+    tableName = "documents",
+    indices = [
+        Index("category"),
+        Index("status"),
+        Index("updatedAt"),
+        Index(value = ["remoteId"], unique = true)
+    ]
+)
 data class DocumentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -27,7 +35,8 @@ data class DocumentEntity(
     val sourceUrl: String = "",
     val bodyText: String = "",
     val versionLabel: String = "",
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val remoteId: Long? = null
 )
 
 @Fts4(contentEntity = DocumentEntity::class)
