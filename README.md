@@ -25,10 +25,10 @@
 - ساخت APK آزمایشی با GitHub Actions
 
 ## وضعیت زیرساخت
-نسخه فعلی، کلاینت اندروید و پایگاه داده محلی است. Backend مرکزی، احراز هویت مدیران، پنل انتشار آنلاین و همگام‌سازی API هنوز مستقر نشده‌اند. قرارداد فنی این بخش‌ها در docs/API_CONTRACT.md و گردش‌کار انتشار در docs/ADMIN_WORKFLOW.md تعریف شده است. بنابراین هیچ قابلیت مدیریتی یا امنیت سروریِ پیاده‌سازی‌نشده، فعال معرفی نمی‌شود.
+کلاینت اندروید و پایگاه داده محلی آماده ساخت هستند. اسکلت Backend مرکزی با API، احراز هویت OIDC/JWT، نقش‌های editor/reviewer/publisher، ثبت ممیزی و گردش‌کار نسخه‌ها در پوشه backend پیاده‌سازی شده است. پنل وب واکنش‌گرا و مبتنی بر OIDC/PKCE در admin-web قرار دارد. این دو بخش هنوز به PostgreSQL، ارائه‌دهنده هویت و میزبان واقعی متصل و مستقر نشده‌اند؛ بنابراین فعلاً سرویس آنلاین عملیاتی یا همگام‌سازی Android فعال نیست.
 
 ## فناوری
-Kotlin، Jetpack Compose، Room/SQLite، جست‌وجوی FTS و GitHub Actions.
+Android: Kotlin، Jetpack Compose، Room/SQLite و جست‌وجوی FTS. Backend: Node.js 22، Fastify، PostgreSQL و OIDC/JWT. Admin Web: React، Vite و OIDC Authorization Code + PKCE. CI: GitHub Actions.
 
 ## ساخت
-Workflow با نام Android CI فایل APK آزمایشی را در بخش Artifacts اجرای موفق GitHub Actions منتشر می‌کند. نسخه Debug برای ارزیابی است و هنوز انتشار فروشگاهی یا امضای Release محسوب نمی‌شود.
+Workflow با نام Android APK فایل APK آزمایشی را در بخش Artifacts اجرای موفق GitHub Actions منتشر می‌کند. ساخت Android فقط با تغییر فایل‌های مرتبط با Android اجرا می‌شود؛ پنل وب و Backend گردش‌کار CI جداگانه دارند. نسخه Debug برای ارزیابی است و هنوز انتشار فروشگاهی یا امضای Release محسوب نمی‌شود.
