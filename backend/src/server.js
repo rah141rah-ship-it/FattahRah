@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import helmet from "@fastify/helmet";
+import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -15,6 +16,13 @@ const jwks = createRemoteJWKSet(new URL(process.env.OIDC_JWKS_URL));
 const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id" });
 
 await app.register(helmet);
+const adminOrigins = (process.env.ADMIN_WEB_ORIGIN || "").split(",").map((value) => value.trim()).filter(Boolean);
+await app.register(cors, {
+  origin: adminOrigins.length ? adminOrigins : false,
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type"],
+  maxAge: 600
+});
 await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
 
 app.decorateRequest("principal", null);
@@ -39,6 +47,14 @@ app.addHook("preHandler", async (request, reply) => {
 function requireRole(role) {
   return async (request, reply) => {
     if (!request.principal?.roles?.includes(role) && !request.principal?.roles?.includes("admin")) {
+      return reply.code(403).send({ code: "FORBIDDEN", message: "Insufficient role", request_id: request.id });
+    }
+  };
+}
+function requireAnyRole(...roles) {
+  return async (request, reply) => {
+    const assigned = request.principal?.roles || [];
+    if (!assigned.includes("admin") && !roles.some((role) => assigned.includes(role))) {
       return reply.code(403).send({ code: "FORBIDDEN", message: "Insufficient role", request_id: request.id });
     }
   };
@@ -128,6 +144,45 @@ app.get("/api/v1/documents/:id/versions/:versionId", async (request, reply) => {
   );
   if (!result.rowCount) return reply.code(404).send({ code: "NOT_FOUND", message: "Published version not found" });
   return result.rows[0];
+});
+
+app.get("/api/v1/admin/session", { preHandler: requireAnyRole("editor","reviewer","publisher") }, async (request) => ({
+  subject: request.principal.subject,
+  roles: request.principal.roles
+}));
+
+app.get("/api/v1/admin/documents", { preHandler: requireAnyRole("editor","reviewer","publisher") }, async () => {
+  const result = await pool.query(
+    `SELECT d.id,d.title,d.category,d.issuer,d.document_number,d.status,d.created_by,d.updated_at,
+            v.id AS latest_version_id,v.version_number AS latest_version_number,
+            v.review_status AS latest_review_status,v.created_by AS latest_version_author
+       FROM documents d
+       LEFT JOIN LATERAL (
+         SELECT id,version_number,review_status,created_by
+           FROM document_versions
+          WHERE document_id=d.id
+          ORDER BY version_number DESC LIMIT 1
+       ) v ON true
+      ORDER BY d.updated_at DESC LIMIT 200`
+  );
+  return { items: result.rows };
+});
+
+app.get("/api/v1/admin/versions", { preHandler: requireAnyRole("editor","reviewer","publisher") }, async (request, reply) => {
+  const status = typeof request.query?.status === "string" ? request.query.status : "ALL";
+  const allowed = ["ALL","DRAFT","IN_REVIEW","APPROVED","REJECTED","PUBLISHED","ARCHIVED"];
+  if (!allowed.includes(status)) return reply.code(400).send({ code: "INVALID_STATUS", message: "Unsupported workflow status" });
+  const result = await pool.query(
+    `SELECT v.id,v.document_id,d.title AS document_title,v.version_number,v.change_summary,
+            v.effective_from,v.review_status,v.created_by,v.reviewed_by,v.review_reason,
+            v.source_name,v.source_url,v.created_at,v.published_at
+       FROM document_versions v
+       JOIN documents d ON d.id=v.document_id
+      WHERE ($1='ALL' OR v.review_status=$1)
+      ORDER BY v.created_at DESC LIMIT 200`,
+    [status]
+  );
+  return { items: result.rows, status };
 });
 
 app.post("/api/v1/admin/documents", { preHandler: requireRole("editor") }, async (request, reply) => {
