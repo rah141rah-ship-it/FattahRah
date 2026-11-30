@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -22,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.fattahrah.app.data.DocumentEntity
+import ir.fattahrah.app.data.FattahRahDatabase
+import ir.fattahrah.app.data.toFtsExpression
+import kotlinx.coroutines.delay
 
 private val Green = Color(0xFF168447)
 private val Red = Color(0xFFD9272E)
@@ -29,11 +34,13 @@ private val Navy = Color(0xFF17283D)
 private val Canvas = Color(0xFFF4F7F5)
 
 class MainActivity : ComponentActivity() {
+    private val database by lazy { FattahRahDatabase.getInstance(applicationContext) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary=Green, secondary=Red, background=Canvas, surface=Color.White, onSurface=Navy)) {
-                FattahRahHome()
+                FattahRahHome(database)
             }
         }
     }
@@ -53,9 +60,29 @@ private val sections = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FattahRahHome() {
+private fun FattahRahHome(database: FattahRahDatabase) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedDocument by remember { mutableStateOf<DocumentEntity?>(null) }
+    var results by remember { mutableStateOf<List<DocumentEntity>>(emptyList()) }
+    var searchError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(query) {
+        if (query.isBlank()) {
+            results = emptyList()
+            searchError = false
+        } else {
+            delay(250)
+            try {
+                results = database.documentDao().searchFullText(toFtsExpression(query))
+                searchError = false
+            } catch (_: Exception) {
+                results = emptyList()
+                searchError = true
+            }
+        }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title={ Column(horizontalAlignment=Alignment.End) {
             Text("فتاح‌راه",fontWeight=FontWeight.Bold,color=Navy,fontSize=22.sp)
@@ -78,27 +105,83 @@ private fun FattahRahHome() {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("جست‌وجوی عنوان قانون، ماده یا موضوع...")},leadingIcon={Icon(Icons.Outlined.Search,contentDescription="جست‌وجو")},shape=RoundedCornerShape(16.dp))
+            OutlinedTextField(
+                value=query,
+                onValueChange={query=it},
+                modifier=Modifier.fillMaxWidth(),
+                singleLine=true,
+                placeholder={Text("جست‌وجوی عنوان سند، ماده یا موضوع...")},
+                leadingIcon={Icon(Icons.Outlined.Search,contentDescription="جست‌وجو")},
+                trailingIcon={ if (query.isNotEmpty()) IconButton(onClick={query=""}) { Icon(Icons.Outlined.Close,contentDescription="پاک‌کردن") } },
+                shape=RoundedCornerShape(16.dp)
+            )
             Spacer(Modifier.height(14.dp))
-            Text(selected ?: "دسترسی سریع به کتابخانه تخصصی",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
-            Spacer(Modifier.height(8.dp))
-            if (selected != null) {
-                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
-                    Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
-                        Text("این بخش در حال آماده‌سازی است.",fontWeight=FontWeight.Bold)
-                        Text("اسناد پس از دریافت از منابع رسمی و بررسی اعتبار منتشر می‌شوند.",textAlign=TextAlign.End,color=Color.Gray)
-                        TextButton(onClick={selected=null}) { Text("بازگشت") }
+
+            when {
+                selectedDocument != null -> {
+                    val doc = selectedDocument!!
+                    Text(doc.title,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=18.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
+                            MetadataLine("دسته‌بندی",doc.category)
+                            MetadataLine("مرجع",doc.issuer.ifBlank { "ثبت نشده" })
+                            MetadataLine("شماره سند",doc.documentNumber.ifBlank { "ثبت نشده" })
+                            MetadataLine("تاریخ تصویب",doc.approvalDate.ifBlank { "ثبت نشده" })
+                            MetadataLine("تاریخ انتشار",doc.publicationDate.ifBlank { "ثبت نشده" })
+                            MetadataLine("تاریخ اجرا",doc.effectiveDate.ifBlank { "ثبت نشده" })
+                            MetadataLine("وضعیت اعتبار",doc.status)
+                            Spacer(Modifier.height(12.dp))
+                            Divider()
+                            Spacer(Modifier.height(12.dp))
+                            Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("منبع: ${doc.sourceName.ifBlank { "ثبت نشده" }}",color=Color.Gray,fontSize=12.sp)
+                            TextButton(onClick={selectedDocument=null}) { Text("بازگشت") }
+                        }
                     }
                 }
-            } else {
-                LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=20.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    items(sections) { item ->
-                        Card(onClick={selected=item.title},modifier=Modifier.fillMaxWidth().height(122.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp)) {
-                            Column(Modifier.fillMaxSize().padding(13.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.SpaceBetween) {
-                                Icon(item.icon,contentDescription=null,tint=Green,modifier=Modifier.size(27.dp))
-                                Column(horizontalAlignment=Alignment.End) {
-                                    Text(item.title,fontWeight=FontWeight.Bold,color=Navy,fontSize=14.sp)
-                                    Text(item.description,color=Color.Gray,fontSize=10.sp)
+                query.isNotBlank() -> {
+                    Text("نتایج جست‌وجوی آفلاین",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
+                    Spacer(Modifier.height(8.dp))
+                    when {
+                        searchError -> Text("در جست‌وجوی محلی خطایی رخ داد.",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,color=Red)
+                        results.isEmpty() -> Text("سندی با این عبارت در کتابخانهٔ محلی پیدا نشد. اسناد پس از بررسی منبع رسمی به کتابخانه افزوده می‌شوند.",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,color=Color.Gray,lineHeight=23.sp)
+                        else -> LazyColumn(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+                            items(results.size) { index ->
+                                val doc = results[index]
+                                Card(onClick={selectedDocument=doc},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(14.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.End) {
+                                        Text(doc.title,fontWeight=FontWeight.Bold,color=Navy,textAlign=TextAlign.End)
+                                        Text("${doc.category}  •  ${doc.status}",fontSize=11.sp,color=Color.Gray)
+                                        if (doc.issuer.isNotBlank()) Text(doc.issuer,fontSize=11.sp,color=Color.Gray)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                selected != null -> {
+                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
+                            Text("این بخش در حال آماده‌سازی است.",fontWeight=FontWeight.Bold)
+                            Text("اسناد پس از دریافت از منابع رسمی و بررسی اعتبار منتشر می‌شوند.",textAlign=TextAlign.End,color=Color.Gray)
+                            TextButton(onClick={selected=null}) { Text("بازگشت") }
+                        }
+                    }
+                }
+                else -> {
+                    Text("دسترسی سریع به کتابخانه تخصصی",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
+                    Spacer(Modifier.height(8.dp))
+                    LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=20.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                        items(sections) { item ->
+                            Card(onClick={selected=item.title},modifier=Modifier.fillMaxWidth().height(122.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp)) {
+                                Column(Modifier.fillMaxSize().padding(13.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.SpaceBetween) {
+                                    Icon(item.icon,contentDescription=null,tint=Green,modifier=Modifier.size(27.dp))
+                                    Column(horizontalAlignment=Alignment.End) {
+                                        Text(item.title,fontWeight=FontWeight.Bold,color=Navy,fontSize=14.sp)
+                                        Text(item.description,color=Color.Gray,fontSize=10.sp)
+                                    }
                                 }
                             }
                         }
@@ -106,5 +189,13 @@ private fun FattahRahHome() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MetadataLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+        Text(value,fontSize=12.sp,color=Navy)
+        Text("$label:",fontSize=12.sp,color=Color.Gray)
     }
 }
