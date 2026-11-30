@@ -189,7 +189,7 @@ function App() {
 
   const displayName = user?.profile?.name || user?.profile?.email || session?.subject || "کاربر واردشده";
 
-  if (!oidcReady) {
+  if (!oidcReady || !apiBase) {
     return <main className="setup-shell">
       <section className="setup-card">
         <div className="brand-mark">F</div>
