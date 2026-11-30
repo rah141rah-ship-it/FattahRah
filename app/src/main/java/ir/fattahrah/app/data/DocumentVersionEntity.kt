@@ -21,7 +21,8 @@ import androidx.room.PrimaryKey
     ],
     indices = [
         Index(value = ["documentId"]),
-        Index(value = ["documentId", "isCurrent"])
+        Index(value = ["documentId", "isCurrent"]),
+        Index(value = ["remoteVersionId"], unique = true)
     ]
 )
 data class DocumentVersionEntity(
@@ -35,5 +36,6 @@ data class DocumentVersionEntity(
     val effectiveFrom: String,
     val recordedAt: Long = System.currentTimeMillis(),
     val changeSummary: String = "",
-    val isCurrent: Boolean = true
+    val isCurrent: Boolean = true,
+    val remoteVersionId: Long? = null
 )
