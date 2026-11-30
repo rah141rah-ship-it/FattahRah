@@ -155,6 +155,22 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                 }
                             }
                             else -> LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+                                item {
+                                    compareVersion?.let { oldVersion ->
+                                        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                            Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.End) {
+                                                Text("مقایسه با نسخه جاری",fontWeight=FontWeight.Bold,color=Navy,fontSize=16.sp)
+                                                Text("نسخه قبلی: ${oldVersion.versionLabel.ifBlank { "بدون برچسب" }}",fontWeight=FontWeight.SemiBold,color=Red)
+                                                Text(oldVersion.bodyText.ifBlank { "متن نسخه قبلی موجود نیست." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=22.sp)
+                                                Divider(Modifier.padding(vertical=10.dp))
+                                                Text("نسخه فعلی: ${doc.versionLabel.ifBlank { "نسخه جاری کاتالوگ" }}",fontWeight=FontWeight.SemiBold,color=Green)
+                                                Text(doc.bodyText.ifBlank { "متن نسخه فعلی موجود نیست." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=22.sp)
+                                                Text("این نمایش، متن دو نسخه را کنار هم قرار می‌دهد و تغییرات را به‌صورت خودکار نشانه‌گذاری نمی‌کند.",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,color=Color.Gray,fontSize=11.sp)
+                                                TextButton(onClick={compareVersion=null}) { Text("بستن مقایسه") }
+                                            }
+                                        }
+                                    }
+                                }
                                 items(historyVersions.size) { index ->
                                     val version = historyVersions[index]
                                     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(14.dp)) {
