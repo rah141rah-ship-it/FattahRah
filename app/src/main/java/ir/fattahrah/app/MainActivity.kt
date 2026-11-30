@@ -30,7 +30,6 @@ import ir.fattahrah.app.data.DocumentEntity
 import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.toFtsExpression
-import ir.fattahrah.app.sync.FattahRahSyncScheduler
 import kotlinx.coroutines.delay
 
 private val Green = Color(0xFF168447)
@@ -43,7 +42,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        FattahRahSyncScheduler.schedule(applicationContext)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary=Green, secondary=Red, background=Canvas, surface=Color.White, onSurface=Navy)) {
                 FattahRahHome(database)
