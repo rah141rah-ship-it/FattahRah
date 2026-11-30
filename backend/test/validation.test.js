@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { draftSchema, reviewSchema, publishSchema } from "../src/validation.js";
+import { draftSchema, versionSchema, reviewSchema, publishSchema } from "../src/validation.js";
 
 const validDraft = {
   title: "قانون نمونه",
@@ -33,4 +33,17 @@ test("review decisions are restricted and require a reason", () => {
 test("publication status is restricted to legal statuses", () => {
   assert.equal(publishSchema.safeParse({legalStatus:"VERIFIED"}).success, true);
   assert.equal(publishSchema.safeParse({legalStatus:"DRAFT"}).success, false);
+});
+
+test("version drafts require only version content and source metadata", () => {
+  const version = {
+    sourceName: "روزنامه رسمی",
+    sourceUrl: "https://rrk.ir/document",
+    bodyText: "متن اصلاحیه",
+    changeSummary: "اصلاح ماده ۵"
+  };
+  assert.equal(versionSchema.safeParse(version).success, true);
+  assert.equal(versionSchema.safeParse({...version, sourceUrl:"http://rrk.ir/document"}).success, false);
+  assert.equal(versionSchema.safeParse({...version, bodyText:" "}).success, false);
+  assert.equal(versionSchema.safeParse({...version, changeSummary:""}).success, false);
 });
