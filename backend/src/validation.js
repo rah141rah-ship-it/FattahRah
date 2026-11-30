@@ -18,6 +18,13 @@ export const draftSchema = z.object({
   changeSummary: z.string().trim().max(4000).default("Initial draft")
 });
 
+export const versionSchema = z.object({
+  sourceName: z.string().trim().min(1).max(300),
+  sourceUrl: httpsUrl,
+  bodyText: z.string().trim().min(1).max(2_000_000),
+  changeSummary: z.string().trim().min(1).max(4000)
+});
+
 export const reviewSchema = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
   reason: z.string().trim().min(5).max(4000)
