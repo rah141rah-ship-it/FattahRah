@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import ir.fattahrah.app.data.DocumentEntity
 import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
+import ir.fattahrah.app.data.seedInitialLegalCatalog
 import ir.fattahrah.app.data.toFtsExpression
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
