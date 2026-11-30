@@ -44,7 +44,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FattahRahSyncScheduler.schedule(applicationContext)
-        FattahRahSyncScheduler.schedule(applicationContext)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary=Green, secondary=Red, background=Canvas, surface=Color.White, onSurface=Navy)) {
                 FattahRahHome(database)
