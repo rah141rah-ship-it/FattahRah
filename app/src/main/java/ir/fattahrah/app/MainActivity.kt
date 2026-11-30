@@ -1,10 +1,10 @@
 package ir.fattahrah.app
 
 import android.os.Bundle
-import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +34,8 @@ import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.toFtsExpression
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Green = Color(0xFF168447)
 private val Red = Color(0xFFD9272E)
@@ -87,6 +88,12 @@ private fun FattahRahHome(database: FattahRahDatabase) {
             activeWebView?.stopLoading()
             activeWebView = null
             webPageUrl = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            seedInitialLegalCatalog(database.documentDao())
         }
     }
 
@@ -293,7 +300,10 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                     }
                 }
                 selected == "منابع رسمی" -> {
-                    OfficialSourcesScreen(onBack={selected=null})
+                    OfficialSourcesScreen(
+                        onBack = { selected = null },
+                        onOpenSource = { webPageUrl = it }
+                    )
                 }
                 selected != null -> {
                     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
@@ -370,8 +380,10 @@ private val officialSources = listOf(
 )
 
 @Composable
-private fun OfficialSourcesScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
+private fun OfficialSourcesScreen(
+    onBack: () -> Unit,
+    onOpenSource: (String) -> Unit
+) {
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.End
@@ -424,15 +436,12 @@ private fun OfficialSourcesScreen(onBack: () -> Unit) {
                         Text(source.url,color=Navy,fontSize=11.sp)
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(
-                            onClick={
-                                val intent=Intent(Intent.ACTION_VIEW,Uri.parse(source.url))
-                                context.startActivity(intent)
-                            },
+                            onClick={ onOpenSource(source.url) },
                             modifier=Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Outlined.OpenInNew,contentDescription=null)
                             Spacer(Modifier.width(7.dp))
-                            Text("باز کردن وبگاه")
+                            Text("مشاهده منبع در فتاح‌راه")
                         }
                     }
                 }
@@ -463,7 +472,7 @@ private fun OfficialWebScreen(
             }
         }
         Text(
-            "صفحه زیر مستقیماً از وبگاه منبع بارگذاری می‌شود؛ برای استفاده از این بخش اینترنت لازم است.",
+            "این صفحه از وبگاه منبع بارگذاری می‌شود. دامنه مقصد در بالای صفحه مشخص است؛ برای مشاهده آن اینترنت لازم است.",
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             textAlign = TextAlign.End,
             color = Color.Gray,
@@ -473,12 +482,20 @@ private fun OfficialWebScreen(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 WebView(context).apply {
-                    settings.javaScriptEnabled = false
+                    settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                    webViewClient = WebViewClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): Boolean {
+                            val scheme = request?.url?.scheme?.lowercase()
+                            return scheme != "https" && scheme != "http"
+                        }
+                    }
                     loadUrl(url)
                     onWebViewCreated(this)
                 }
