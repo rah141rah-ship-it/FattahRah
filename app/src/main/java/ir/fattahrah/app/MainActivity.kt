@@ -3,8 +3,11 @@ package ir.fattahrah.app
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,6 +78,17 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     var historyVersions by remember { mutableStateOf<List<DocumentVersionEntity>>(emptyList()) }
     var historyLoading by remember { mutableStateOf(false) }
     var compareVersion by remember { mutableStateOf<DocumentVersionEntity?>(null) }
+    var webPageUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
+
+    BackHandler(enabled = webPageUrl != null) {
+        val current = activeWebView
+        if (current != null && current.canGoBack()) current.goBack() else {
+            activeWebView?.stopLoading()
+            activeWebView = null
+            webPageUrl = null
+        }
+    }
 
     LaunchedEffect(historyVisible, selectedDocument?.id) {
         val docId = selectedDocument?.id
@@ -139,6 +154,17 @@ private fun FattahRahHome(database: FattahRahDatabase) {
             Spacer(Modifier.height(14.dp))
 
             when {
+                webPageUrl != null -> {
+                    OfficialWebScreen(
+                        url = webPageUrl!!,
+                        onBack = {
+                            activeWebView?.stopLoading()
+                            activeWebView = null
+                            webPageUrl = null
+                        },
+                        onWebViewCreated = { activeWebView = it }
+                    )
+                }
                 selectedDocument != null -> {
                     val doc = selectedDocument!!
                     Text(doc.title,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=18.sp)
@@ -214,6 +240,21 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                 Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
                                 Spacer(Modifier.height(12.dp))
                                 Text("منبع: ${doc.sourceName.ifBlank { "ثبت نشده" }}",color=Color.Gray,fontSize=12.sp)
+                                if (doc.sourceUrl.isNotBlank()) {
+                                    val parsedSource = Uri.parse(doc.sourceUrl)
+                                    val validWebSource = parsedSource.scheme == "https" || parsedSource.scheme == "http"
+                                    if (validWebSource) {
+                                        Spacer(Modifier.height(8.dp))
+                                        OutlinedButton(
+                                            onClick = { webPageUrl = doc.sourceUrl },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(Icons.Outlined.OpenInNew, contentDescription = null)
+                                            Spacer(Modifier.width(7.dp))
+                                            Text("مشاهده متن کامل در منبع")
+                                        }
+                                    }
+                                }
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedButton(
                                     onClick={
@@ -397,5 +438,51 @@ private fun OfficialSourcesScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun OfficialWebScreen(
+    url: String,
+    onBack: () -> Unit,
+    onWebViewCreated: (WebView) -> Unit
+) {
+    val parsed = Uri.parse(url)
+    val host = parsed.host ?: "منبع اینترنتی"
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.End) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) { Text("بازگشت به فتاح‌راه") }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("مشاهده منبع", fontWeight = FontWeight.Bold, color = Navy)
+                Text(host, fontSize = 11.sp, color = Green)
+            }
+        }
+        Text(
+            "صفحه زیر مستقیماً از وبگاه منبع بارگذاری می‌شود؛ برای استفاده از این بخش اینترنت لازم است.",
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            textAlign = TextAlign.End,
+            color = Color.Gray,
+            fontSize = 11.sp
+        )
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = false
+                    settings.domStorageEnabled = true
+                    webViewClient = WebViewClient()
+                    loadUrl(url)
+                    onWebViewCreated(this)
+                }
+            },
+            update = { view ->
+                if (view.url != url) view.loadUrl(url)
+            }
+        )
     }
 }
