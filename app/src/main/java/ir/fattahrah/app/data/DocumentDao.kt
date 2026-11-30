@@ -23,6 +23,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): DocumentEntity?
 
+    @Query("SELECT * FROM documents WHERE remoteId = :remoteId LIMIT 1")
+    suspend fun findByRemoteId(remoteId: Long): DocumentEntity?
+
     @Query("""
         SELECT documents.* FROM documents
         INNER JOIN document_fts ON documents.id = document_fts.rowid
