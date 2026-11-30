@@ -307,13 +307,12 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                     )
                 }
                 selected != null -> {
-                    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)) {
-                        Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.End) {
-                            Text("این بخش در حال آماده‌سازی است.",fontWeight=FontWeight.Bold)
-                            Text("اسناد پس از دریافت از منابع رسمی و بررسی اعتبار منتشر می‌شوند.",textAlign=TextAlign.End,color=Color.Gray)
-                            TextButton(onClick={selected=null}) { Text("بازگشت") }
-                        }
-                    }
+                    UserDocumentsScreen(
+                        category = selected!!,
+                        database = database,
+                        ownerMode = BuildConfig.OWNER_MODE,
+                        onBack = { selected = null }
+                    )
                 }
                 else -> {
                     Text("دسترسی سریع به کتابخانه تخصصی",modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=17.sp)
