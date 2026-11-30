@@ -8,8 +8,11 @@ import androidx.room.Transaction
 
 @Dao
 interface DocumentVersionDao {
-    @Insert(onConflict = OnConflictStrategy.ABORT)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(version: DocumentVersionEntity): Long
+
+    @Query("SELECT * FROM document_versions WHERE remoteVersionId = :remoteId LIMIT 1")
+    suspend fun findByRemoteId(remoteId: Long): DocumentVersionEntity?
 
     @Query("UPDATE document_versions SET isCurrent = 0 WHERE documentId = :documentId")
     suspend fun clearCurrentVersion(documentId: Long)
