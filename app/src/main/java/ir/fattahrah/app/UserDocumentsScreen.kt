@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +43,9 @@ fun UserDocumentsScreen(category: String, database: FattahRahDatabase, ownerMode
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var selectedForDelete by remember { mutableStateOf<UserDocumentEntity?>(null) }
+    var selectedForEdit by remember { mutableStateOf<UserDocumentEntity?>(null) }
+    var editTitle by remember { mutableStateOf("") }
+    var editDescription by remember { mutableStateOf("") }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && ownerMode) {
@@ -97,9 +101,20 @@ fun UserDocumentsScreen(category: String, database: FattahRahDatabase, ownerMode
                             if (document.description.isNotBlank()) Text(document.description, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall)
                             Text("افزوده‌شده: " + java.text.DateFormat.getDateInstance().format(java.util.Date(document.createdAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (ownerMode) TextButton(onClick = { selectedForDelete = document }) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = null)
-                                    Text("حذف")
+                                if (ownerMode) {
+                                    TextButton(onClick = {
+                                        editTitle = document.title
+                                        editDescription = document.description
+                                        selectedForEdit = document
+                                        error = null
+                                    }) {
+                                        Icon(Icons.Outlined.Edit, contentDescription = null)
+                                        Text("ویرایش")
+                                    }
+                                    TextButton(onClick = { selectedForDelete = document }) {
+                                        Icon(Icons.Outlined.Delete, contentDescription = null)
+                                        Text("حذف")
+                                    }
                                 }
                                 TextButton(onClick = {
                                     try {
@@ -172,6 +187,67 @@ fun UserDocumentsScreen(category: String, database: FattahRahDatabase, ownerMode
                 }) { Text(if (busy) "در حال ذخیره..." else "ذخیره در این بخش") }
             },
             dismissButton = { TextButton(enabled = !busy, onClick = { pendingUri = null }) { Text("انصراف") } }
+        )
+    }
+
+    selectedForEdit?.let { document ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedForEdit = null },
+            title = { Text("ویرایش مشخصات سند") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = editTitle,
+                        onValueChange = { editTitle = it },
+                        label = { Text("عنوان سند") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editDescription,
+                        onValueChange = { editDescription = it },
+                        label = { Text("توضیحات") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "فایل اصلی و دسته‌بندی فعلی در این ویرایش تغییر نمی‌کنند.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editTitle.isNotBlank() && !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    database.userDocumentDao().update(
+                                        document.copy(
+                                            title = editTitle.trim(),
+                                            description = editDescription.trim()
+                                        )
+                                    )
+                                }
+                                selectedForEdit = null
+                                error = null
+                            } catch (e: Exception) {
+                                error = "ویرایش سند انجام نشد: " + (e.message ?: "خطای نامشخص")
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                ) { Text(if (busy) "در حال ذخیره..." else "ذخیره تغییرات") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { selectedForEdit = null }) { Text("انصراف") }
+            }
         )
     }
 
