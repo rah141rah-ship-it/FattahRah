@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class FattahRahDatabase : RoomDatabase() {
@@ -46,6 +46,15 @@ abstract class FattahRahDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE documents ADD COLUMN remoteId INTEGER")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_documents_remoteId ON documents(remoteId)")
+                database.execSQL("ALTER TABLE document_versions ADD COLUMN remoteVersionId INTEGER")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_document_versions_remoteVersionId ON document_versions(remoteVersionId)")
+            }
+        }
+
         @Volatile private var INSTANCE: FattahRahDatabase? = null
 
         fun getInstance(context: Context): FattahRahDatabase =
@@ -55,7 +64,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
                     FattahRahDatabase::class.java,
                     "fattahrah_documents.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
