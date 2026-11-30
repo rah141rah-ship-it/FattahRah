@@ -259,7 +259,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                         ) {
                                             Icon(Icons.Outlined.OpenInNew, contentDescription = null)
                                             Spacer(Modifier.width(7.dp))
-                                            Text("مشاهده متن کامل در منبع")
+                                            Text(if (doc.sourceName.contains("غیررسمی")) "مشاهده نسخه بازنشرشده (غیررسمی)" else "مشاهده متن در منبع")
                                         }
                                     }
                                 }
