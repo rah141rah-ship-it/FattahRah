@@ -475,13 +475,13 @@ private fun OfficialWebScreen(
                 WebView(context).apply {
                     settings.javaScriptEnabled = false
                     settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     webViewClient = WebViewClient()
                     loadUrl(url)
                     onWebViewCreated(this)
                 }
-            },
-            update = { view ->
-                if (view.url != url) view.loadUrl(url)
             }
         )
     }
