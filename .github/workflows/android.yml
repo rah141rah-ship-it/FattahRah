@@ -1,6 +1,12 @@
 name: Android APK
 on:
   workflow_dispatch:
+    inputs:
+      owner_mode:
+        description: "Build owner-only APK with document upload permission"
+        required: true
+        default: false
+        type: boolean
   push:
     branches: [ main ]
     paths:
@@ -32,10 +38,10 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL"
+        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ inputs.owner_mode || false }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: FattahRah-debug-apk
+          name: ${{ inputs.owner_mode && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
