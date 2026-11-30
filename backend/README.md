@@ -25,7 +25,9 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - GET /health
 - GET /api/v1/documents
 - GET /api/v1/documents/:id
+- GET /api/v1/documents/:id/versions
 - POST /api/v1/admin/documents (editor)
+- POST /api/v1/admin/documents/:id/versions (editor)
 - POST /api/v1/admin/versions/:id/submit (editor)
 - POST /api/v1/admin/versions/:id/review (reviewer)
 - POST /api/v1/admin/versions/:id/publish (publisher)
