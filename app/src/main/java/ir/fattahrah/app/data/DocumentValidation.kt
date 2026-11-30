@@ -16,6 +16,15 @@ object DocumentValidation {
         if (document.bodyText.isBlank()) errors += "متن کامل سند الزامی است."
         if (document.sourceName.isBlank()) errors += "نام منبع رسمی الزامی است."
 
+        val allowedStatuses = setOf(
+            DocumentStatus.VERIFIED,
+            DocumentStatus.AMENDED,
+            DocumentStatus.REPEALED
+        )
+        if (document.status !in allowedStatuses) {
+            errors += "وضعیت سند برای انتشار معتبر نیست."
+        }
+
         val source = document.sourceUrl.trim()
         val validHttps = runCatching {
             val uri = URI(source)
@@ -23,9 +32,6 @@ object DocumentValidation {
         }.getOrDefault(false)
         if (!validHttps) errors += "نشانی منبع باید یک نشانی معتبر HTTPS باشد."
 
-        if (document.status == DocumentStatus.UNVERIFIED) {
-            errors += "سند بررسی‌نشده قابل انتشار به‌عنوان سند معتبر نیست."
-        }
         return ValidationResult(errors.isEmpty(), errors)
     }
 }
