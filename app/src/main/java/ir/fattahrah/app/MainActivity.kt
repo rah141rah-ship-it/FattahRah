@@ -31,7 +31,6 @@ import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.toFtsExpression
 import ir.fattahrah.app.sync.FattahRahSyncScheduler
-import ir.fattahrah.app.sync.FattahRahSyncScheduler
 import kotlinx.coroutines.delay
 
 private val Green = Color(0xFF168447)
