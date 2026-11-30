@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
 private data class Section(val title:String, val description:String, val icon:ImageVector)
 private val sections = listOf(
+    Section("فهرست موضوعی","۱۵ حوزه تخصصی و زیرشاخه‌ها",Icons.Outlined.AccountTree),
     Section("قوانین و مقررات","قوانین مادر و مصوبات",Icons.Outlined.Gavel),
     Section("آیین‌نامه‌ها","آیین‌نامه‌ها و دستورالعمل‌ها",Icons.Outlined.Description),
     Section("ضوابط فنی","نشریات و استانداردهای راه",Icons.Outlined.AccountTree),
@@ -95,6 +96,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             seedInitialLegalCatalog(database.documentDao())
+            seedLegalTopics(database)
         }
     }
 
@@ -299,6 +301,17 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                             }
                         }
                     }
+                }
+                selected == "فهرست موضوعی" -> {
+                    LegalTaxonomyScreen(
+                        database = database,
+                        onBack = { selected = null },
+                        onOpenDocument = { doc ->
+                            selectedDocument = doc
+                            selected = null
+                            historyVisible = false
+                        }
+                    )
                 }
                 selected == "منابع رسمی" -> {
                     OfficialSourcesScreen(
