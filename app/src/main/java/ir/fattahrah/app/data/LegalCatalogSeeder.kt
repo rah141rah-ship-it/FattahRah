@@ -20,6 +20,18 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             versionLabel = "پیوند منبع؛ متن محلی در انتظار بررسی"
         ),
         DocumentEntity(
+            title = "قانون حمل و نقل و عبور کالاهای خارجی از قلمرو جمهوری اسلامی ایران",
+            category = "قوانین و مقررات",
+            issuer = "مجلس شورای اسلامی",
+            approvalDate = "1374/12/22",
+            publicationDate = "1375/01/25",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "سامانه ملی قوانین و مقررات جمهوری اسلامی ایران",
+            sourceUrl = "https://qavanin.ir/Law/TreeText/?IDS=2259920955264613687",
+            bodyText = "",
+            versionLabel = "پیوند منبع؛ متن محلی در انتظار بررسی"
+        ),
+        DocumentEntity(
             title = "قانون ایمنی راه‌ها و راه‌آهن",
             category = "قوانین و مقررات",
             issuer = "مجلس شورای ملی",
