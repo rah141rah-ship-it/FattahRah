@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class],
-    version = 4,
+    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class],
+    version = 5,
     exportSchema = false
 )
 abstract class FattahRahDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
     abstract fun documentVersionDao(): DocumentVersionDao
     abstract fun userDocumentDao(): UserDocumentDao
+    abstract fun legalTopicDao(): LegalTopicDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -75,6 +76,32 @@ abstract class FattahRahDatabase : RoomDatabase() {
             }
         }
 
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS legal_topics (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        parentId TEXT,
+                        sortOrder INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_legal_topics_parentId ON legal_topics(parentId)")
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS document_topic_cross_ref (
+                        documentId INTEGER NOT NULL,
+                        topicId TEXT NOT NULL,
+                        PRIMARY KEY(documentId, topicId),
+                        FOREIGN KEY(documentId) REFERENCES documents(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(topicId) REFERENCES legal_topics(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_document_topic_cross_ref_topicId ON document_topic_cross_ref(topicId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_document_topic_cross_ref_documentId ON document_topic_cross_ref(documentId)")
+            }
+        }
+
         @Volatile private var INSTANCE: FattahRahDatabase? = null
 
         fun getInstance(context: Context): FattahRahDatabase =
@@ -84,7 +111,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
                     FattahRahDatabase::class.java,
                     "fattahrah_documents.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
