@@ -104,6 +104,36 @@ app.post("/api/v1/admin/documents", { preHandler: requireRole("editor") }, async
   } finally { client.release(); }
 });
 
+app.post("/api/v1/admin/documents/:id/versions", { preHandler: requireRole("editor") }, async (request, reply) => {
+  const documentId = Number(request.params.id);
+  if (!Number.isSafeInteger(documentId) || documentId < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid document id" });
+  const parsed = draftSchema.safeParse(request.body);
+  if (!parsed.success) return badInput(reply, parsed.error, request);
+  const d = parsed.data;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const document = await client.query("SELECT id FROM documents WHERE id=$1 FOR UPDATE", [documentId]);
+    if (!document.rowCount) {
+      await client.query("ROLLBACK");
+      return reply.code(404).send({ code: "NOT_FOUND", message: "Document not found" });
+    }
+    const number = await client.query("SELECT COALESCE(MAX(version_number),0)+1 AS next FROM document_versions WHERE document_id=$1", [documentId]);
+    const result = await client.query(
+      `INSERT INTO document_versions(document_id,version_number,body_text,source_name,source_url,change_summary,created_by)
+       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [documentId,number.rows[0].next,d.bodyText,d.sourceName,d.sourceUrl,d.changeSummary,request.principal.subject]
+    );
+    const versionId = result.rows[0].id;
+    await audit(client,request.principal.subject,"VERSION_DRAFT_CREATED","document_version",versionId,d.changeSummary);
+    await client.query("COMMIT");
+    return reply.code(201).send({ id: versionId, document_id: documentId, version_number: number.rows[0].next, workflow_status: "DRAFT" });
+  } catch (error) {
+    await client.query("ROLLBACK"); request.log.error(error);
+    return reply.code(500).send({ code: "INTERNAL_ERROR", message: "Could not create version draft", request_id: request.id });
+  } finally { client.release(); }
+});
+
 app.post("/api/v1/admin/versions/:id/submit", { preHandler: requireRole("editor") }, async (request, reply) => {
   const id = Number(request.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid version id" });
@@ -152,7 +182,7 @@ app.post("/api/v1/admin/versions/:id/publish", { preHandler: requireRole("publis
       "SELECT v.document_id,v.reviewed_by,d.created_by FROM document_versions v JOIN documents d ON d.id=v.document_id WHERE v.id=$1 AND v.review_status='APPROVED' FOR UPDATE",
       [id]
     );
-    if (!found.rowCount || found.rows[0].reviewed_by === request.principal.subject) {
+    if (!found.rowCount || found.rows[0].reviewed_by === request.principal.subject || found.rows[0].created_by === request.principal.subject) {
       await client.query("ROLLBACK");
       return reply.code(409).send({ code: "NOT_APPROVED", message: "Only independently approved versions can be published" });
     }
