@@ -29,7 +29,8 @@ object TransportSafetyLibraryImporter {
             ZipInputStream(asset).use { zip ->
                 var entry = zip.nextEntry
                 while (entry != null) {
-                    val relativeName = entry.name.removePrefix("transport_safety_library/")\n                    val out = File(root, relativeName).canonicalFile
+                    val relativeName = entry.name.removePrefix("transport_safety_library/")
+                    val out = File(root, relativeName).canonicalFile
                     require(out.path.startsWith(root.canonicalPath + File.separator) || out == root) {
                         "Invalid library archive path"
                     }
