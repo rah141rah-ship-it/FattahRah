@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Branded startup screen shared with the launcher identity.
 @Composable
 private fun FattahRahSplash() {
     Box(
