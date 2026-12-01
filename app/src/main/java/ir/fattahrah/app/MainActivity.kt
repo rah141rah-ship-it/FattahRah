@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.fattahrah.app.data.DocumentEntity
+import ir.fattahrah.app.data.DocumentStatus
 import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.seedInitialLegalCatalog
@@ -245,6 +246,22 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                 MetadataLine("تاریخ انتشار",doc.publicationDate.ifBlank { "ثبت نشده" })
                                 MetadataLine("تاریخ اجرا",doc.effectiveDate.ifBlank { "ثبت نشده" })
                                 MetadataLine("وضعیت اعتبار",doc.status)
+                                if (doc.status == DocumentStatus.UNVERIFIED) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Card(
+                                        Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                                    ) {
+                                        Text(
+                                            "هشدار: این رکورد هنوز از نظر متن کامل، اصلاحیه‌ها و وضعیت اعتبار بررسی نهایی نشده است. پیش از استناد حقوقی، منبع رسمی و آخرین اصلاحات را کنترل کنید.",
+                                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            textAlign = TextAlign.End,
+                                            fontSize = 13.sp,
+                                            lineHeight = 20.sp
+                                        )
+                                    }
+                                }
                                 Spacer(Modifier.height(12.dp))
                                 Divider()
                                 Spacer(Modifier.height(12.dp))
