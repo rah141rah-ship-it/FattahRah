@@ -25,28 +25,6 @@ concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      FATTAHRAH_API_BASE_URL: ${{ vars.FATTAHRAH_API_BASE_URL }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4\n        with:\n          name: FattahRah-TransportSafety-Offline-Library\n          path: build\n      - name: Bundle offline PDF library into APK assets\n        run: |\n          mkdir -p app/src/main/assets\n          cp build/FattahRah-TransportSafety-Library.zip app/src/main/assets/transport_safety_library.zip\n      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
   offline-library:
     runs-on: ubuntu-latest
     steps:
@@ -63,3 +41,33 @@ jobs:
           path: build/FattahRah-TransportSafety-Library.zip
           if-no-files-found: error
           retention-days: 30
+  build:
+    needs: offline-library
+    runs-on: ubuntu-latest
+    env:
+      FATTAHRAH_API_BASE_URL: ${{ vars.FATTAHRAH_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FattahRah-TransportSafety-Offline-Library
+          path: build
+      - name: Bundle offline PDF library into APK assets
+        run: |
+          mkdir -p app/src/main/assets
+          cp build/FattahRah-TransportSafety-Library.zip app/src/main/assets/transport_safety_library.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
