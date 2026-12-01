@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material3.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,21 +53,33 @@ fun LegalTaxonomyScreen(
     }
     val provisions by provisionsFlow.collectAsState(initial = emptyList())
 
+    // Android system back follows the same hierarchy as the visible back control.
+    BackHandler(enabled = selected != null || parent != null) {
+        when {
+            selected != null -> selected = null
+            parent != null -> parent = null
+            else -> onBack()
+        }
+    }
+
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.End) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = {
-                when {
-                    selected != null -> selected = null
-                    parent != null -> parent = null
-                    else -> onBack()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("صفحه اصلی") }
+                TextButton(onClick = {
+                    when {
+                        selected != null -> selected = null
+                        parent != null -> parent = null
+                        else -> onBack()
+                    }
+                }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
+                    Text("بازگشت")
                 }
-            }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
-                Text("بازگشت")
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("فهرست موضوعی قوانین", fontWeight = FontWeight.Bold, color = TNavy, fontSize = 18.sp)
