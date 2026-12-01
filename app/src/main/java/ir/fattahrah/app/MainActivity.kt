@@ -164,7 +164,10 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                     Spacer(Modifier.height(12.dp))
                     Text("مرجع جامع قوانین و مقررات راه، راهداری و حمل‌ونقل جاده‌ای ایران و سایر قوانین و مقررات مرتبط",color=Color.White,textAlign=TextAlign.End,lineHeight=23.sp,fontSize=13.sp)
                     Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {\n                        Text("سازمان راهداری و حمل‌ونقل جاده‌ای", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp)\n                        Row { Box(Modifier.size(28.dp,4.dp).background(Green)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Color.White)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Red)) }\n                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("سازمان راهداری و حمل‌ونقل جاده‌ای", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp)
+                        Row { Box(Modifier.size(28.dp,4.dp).background(Green)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Color.White)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Red)) }
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
