@@ -36,7 +36,8 @@ data class DocumentEntity(
     val bodyText: String = "",
     val versionLabel: String = "",
     val updatedAt: Long = System.currentTimeMillis(),
-    val remoteId: Long? = null
+    val remoteId: Long? = null,
+    val localFileName: String = ""
 )
 
 @Fts4(contentEntity = DocumentEntity::class)
