@@ -26,6 +26,12 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE title = :title LIMIT 1")
     suspend fun findByTitle(title: String): DocumentEntity?
 
+    @Query("SELECT * FROM documents WHERE sourceUrl = :sourceUrl LIMIT 1")
+    suspend fun findBySourceUrl(sourceUrl: String): DocumentEntity?
+
+    @Query("UPDATE documents SET bodyText = :bodyText, localFileName = :localFileName, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateOfflineContent(id: Long, bodyText: String, localFileName: String, updatedAt: Long = System.currentTimeMillis())
+
     @Query("SELECT * FROM documents WHERE remoteId = :remoteId LIMIT 1")
     suspend fun findByRemoteId(remoteId: Long): DocumentEntity?
 
