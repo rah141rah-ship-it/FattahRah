@@ -114,7 +114,7 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             sourceUrl = "https://law-ir.ir/law/cat/867/",
             bodyText = "",
             versionLabel = "پیوند کمکی؛ متن محلی در انتظار بررسی"
-        )
+        ),
 
         // Technical road-safety publications discovered in transportsafety.ir.
         // Metadata and source links only; PDF redistribution and current applicability
