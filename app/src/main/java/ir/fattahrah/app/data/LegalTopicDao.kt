@@ -5,7 +5,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 @Dao interface LegalTopicDao {
- @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun upsertTopics(topics:List<LegalTopicEntity>)
+ @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun upsertTopics(topics:List<LegalTopicEntity>)
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun addDocumentTopics(links:List<DocumentTopicCrossRef>)
  @Query("SELECT * FROM legal_topics WHERE parentId IS NULL ORDER BY sortOrder") fun observeRootTopics():Flow<List<LegalTopicEntity>>
  @Query("SELECT * FROM legal_topics WHERE parentId=:parentId ORDER BY sortOrder") fun observeChildren(parentId:String):Flow<List<LegalTopicEntity>>
