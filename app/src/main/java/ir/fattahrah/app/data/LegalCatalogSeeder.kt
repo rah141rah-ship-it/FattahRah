@@ -44,6 +44,18 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             versionLabel = "پیوند رسمی؛ متن محلی و وضعیت مواد در انتظار تطبیق"
         ),
         DocumentEntity(
+            title = "قانون اصلاح قانون ایمنی راه‌ها و راه‌آهن",
+            category = "قوانین و مقررات",
+            issuer = "مجلس شورای اسلامی",
+            approvalDate = "1379/02/11",
+            publicationDate = "",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "پایگاه ثانویه قوانین؛ نیازمند تطبیق با روزنامه رسمی",
+            sourceUrl = "https://hoghogh.ai/laws/قانون-اصلاح-قانون-ایمنی-راهها-و-راه-آهن",
+            bodyText = "",
+            versionLabel = "پیوند ثانویه؛ متن محلی در انتظار تطبیق رسمی"
+        ),
+        DocumentEntity(
             title = "قانون ایمنی راه‌ها و راه‌آهن",
             category = "قوانین و مقررات",
             issuer = "مجلس شورای ملی",
