@@ -17,6 +17,8 @@ object UserDocumentStorage {
     private const val PREFS = "fattahrah_user_document_storage"
     private const val TREE_URI = "tree_uri"
     private const val MANIFEST = "fattahrah_manifest.json"
+    private const val BACKUP_MANIFEST = "fattahrah_manifest.backup.json"
+    private const val TEMP_MANIFEST = "fattahrah_manifest.tmp"
 
     fun savedTreeUri(context: Context): Uri? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -81,9 +83,18 @@ object UserDocumentStorage {
     }
 
     private suspend fun importManifest(context: Context, root: DocumentFile, dao: UserDocumentDao) {
-        val manifest = root.findFile(MANIFEST) ?: return
-        val content = context.contentResolver.openInputStream(manifest.uri)?.bufferedReader()?.use { it.readText() }
-            ?: return
+        val primary = runCatching { readManifestText(context, root, MANIFEST) }.getOrNull()
+        val backup = if (primary == null) {
+            runCatching { readManifestText(context, root, BACKUP_MANIFEST) }.getOrNull()
+        } else null
+        val content = primary ?: backup ?: run {
+            val hasManifest = root.findFile(MANIFEST) != null || root.findFile(BACKUP_MANIFEST) != null
+            if (hasManifest) {
+                throw IllegalStateException("فهرست اصلی و پشتیبان اسناد قابل خواندن نیستند؛ فایل‌ها را حذف نکنید.")
+            }
+            return
+        }
+
         val docs = JSONObject(content).optJSONArray("documents") ?: JSONArray()
         for (i in 0 until docs.length()) {
             val item = docs.optJSONObject(i) ?: continue
@@ -107,7 +118,20 @@ object UserDocumentStorage {
         }
     }
 
-    private suspend fun writeManifest(context: Context, root: DocumentFile, documents: List<UserDocumentEntity>) {
+    private fun readManifestText(context: Context, root: DocumentFile, name: String): String? {
+        val file = root.findFile(name) ?: return null
+        val content = context.contentResolver.openInputStream(file.uri)?.bufferedReader(Charsets.UTF_8)?.use {
+            it.readText()
+        } ?: throw IllegalStateException("خواندن فهرست پشتیبان ممکن نشد.")
+        JSONObject(content)
+        return content
+    }
+
+    private suspend fun writeManifest(
+        context: Context,
+        root: DocumentFile,
+        documents: List<UserDocumentEntity>
+    ) {
         val array = JSONArray()
         documents.forEach { document ->
             if (!document.filePath.startsWith("content://")) return@forEach
@@ -129,13 +153,42 @@ object UserDocumentStorage {
             .put("application", "FattahRah")
             .put("documents", array)
             .toString(2)
+        val bytes = payload.toByteArray(Charsets.UTF_8)
 
-        val manifest = root.findFile(MANIFEST)
+        // Preserve the last valid manifest before replacing it.
+        val existing = root.findFile(MANIFEST)
+        if (existing != null) {
+            val oldText = runCatching { readManifestText(context, root, MANIFEST) }.getOrNull()
+            if (oldText != null) {
+                val backup = root.findFile(BACKUP_MANIFEST)
+                    ?: root.createFile("application/json", BACKUP_MANIFEST)
+                    ?: throw IllegalStateException("ساخت نسخه پشتیبان فهرست اسناد ممکن نشد.")
+                writeDocument(context, backup, oldText.toByteArray(Charsets.UTF_8))
+            }
+        }
+
+        // Stage and validate the new manifest before updating the primary copy.
+        val temp = root.findFile(TEMP_MANIFEST)
+            ?: root.createFile("application/json", TEMP_MANIFEST)
+            ?: throw IllegalStateException("ساخت فایل موقت فهرست اسناد ممکن نشد.")
+        writeDocument(context, temp, bytes)
+        val stagedText = context.contentResolver.openInputStream(temp.uri)?.bufferedReader(Charsets.UTF_8)?.use {
+            it.readText()
+        } ?: throw IllegalStateException("بررسی فایل موقت فهرست اسناد ممکن نشد.")
+        JSONObject(stagedText)
+
+        val manifest = existing
             ?: root.createFile("application/json", MANIFEST)
             ?: throw IllegalStateException("ساخت فهرست پشتیبان اسناد ممکن نشد.")
-        context.contentResolver.openOutputStream(manifest.uri, "wt")?.use {
-            it.write(payload.toByteArray(Charsets.UTF_8))
-        } ?: throw IllegalStateException("به‌روزرسانی فهرست پشتیبان ممکن نشد.")
+        writeDocument(context, manifest, bytes)
+        temp.delete()
+    }
+
+    private fun writeDocument(context: Context, file: DocumentFile, bytes: ByteArray) {
+        context.contentResolver.openOutputStream(file.uri, "wt")?.use { output ->
+            output.write(bytes)
+            output.flush()
+        } ?: throw IllegalStateException("نوشتن فهرست پشتیبان اسناد ممکن نشد.")
     }
 
     fun deleteStoredFile(context: Context, filePath: String): Boolean {
