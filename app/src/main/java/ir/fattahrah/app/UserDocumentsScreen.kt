@@ -90,7 +90,7 @@ fun UserDocumentsScreen(
     }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && ownerMode) {
+        if (uri != null && ownerAccessGranted) {
             pendingUri = uri
             val name = queryDisplayName(context, uri)
             title = name.substringBeforeLast('.').ifBlank { name }
@@ -281,7 +281,7 @@ fun UserDocumentsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (ownerMode) {
+                                if (ownerAccessGranted) {
                                     TextButton(onClick = {
                                         editTitle = document.title
                                         editDescription = document.description
