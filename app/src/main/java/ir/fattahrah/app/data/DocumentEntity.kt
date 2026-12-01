@@ -10,6 +10,7 @@ object DocumentStatus {
     const val AMENDED = "اصلاح‌شده"
     const val REPEALED = "منسوخ"
     const val UNVERIFIED = "بررسی‌نشده"
+    const val SOURCE_APPROVED = "منبع تأییدشده توسط مالک پروژه"
 }
 
 @Entity(
