@@ -112,8 +112,8 @@ suspend fun seedLegalTopics(database:FattahRahDatabase) {
  val mappings=mapOf(
  "قانون ایمنی راه‌ها و راه‌آهن" to listOf("02.01","03.02","03.03","08.03","12.01"),
  "قانون رسیدگی به تخلفات رانندگی" to listOf("04.01","05.01","10.05","11.03"),
- "قانون حمل و نقل و عبور کالاهای خارجی از قلمرو جمهوری اسلامی ایران" to listOf("09.03","09.07","10.03")
- , "قانون شهرداری" to listOf("01.04","02.05","11.01","11.02","11.04")
+ "قانون حمل و نقل و عبور کالاهای خارجی از قلمرو جمهوری اسلامی ایران" to listOf("09.03","09.07","10.03"),
+ "قانون شهرداری" to listOf("01.04","02.05","11.01","11.02","11.04")
  )
  mappings.forEach{(title,ids)-> val doc=database.documentDao().findByTitle(title) ?: return@forEach
  database.legalTopicDao().addDocumentTopics(ids.map{DocumentTopicCrossRef(doc.id,it)}) }
