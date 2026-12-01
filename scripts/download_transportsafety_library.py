@@ -126,6 +126,18 @@ def topic_ids(text):
             ids.update(values)
     return sorted(ids or {"14.06"})
 
+def classify_category(text):
+    t = text.lower()
+    if re.search(r"رأی|دادنامه|دیوان عدالت|نظریه حقوقی|آرای قضایی", t):
+        return "آرای قضایی و نظریات حقوقی"
+    if re.search(r"قانون|مصوبه|مقررات مصوب|تصویب.?نامه", t):
+        return "قوانین و مقررات"
+    if re.search(r"آیین.?نامه|دستورالعمل اجرایی|بخشنامه", t):
+        return "آیین‌نامه‌ها"
+    if re.search(r"آمار|گزارش|پژوهش|مطالعه", t):
+        return "گزارش‌ها و داده‌های ایمنی"
+    return "ضوابط، نشریات و استانداردهای فنی"
+
 def safe_name(url):
     name = unquote(os.path.basename(urlparse(url).path)) or "document.pdf"
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
