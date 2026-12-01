@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,10 @@ import ir.fattahrah.app.data.seedInitialLegalCatalog
 import ir.fattahrah.app.data.seedInitialLegalProvisions
 import ir.fattahrah.app.data.seedLegalTopics
 import ir.fattahrah.app.data.toFtsExpression
+import ir.fattahrah.app.data.TransportSafetyLibraryImporter
+import ir.fattahrah.app.ui.OfflineTechnicalLibraryScreen
+import ir.fattahrah.app.ui.OfflinePdfScreen
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -183,7 +188,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                         onWebViewCreated = { activeWebView = it }
                     )
                 }
-                selectedTopicDocs != null -> {
+                selectedPdf != null -> {\n                    val pdf = selectedPdf!!\n                    OfflinePdfScreen(file = pdf.first, title = pdf.second, onBack = { selectedPdf = null })\n                }\n                selectedTopicDocs != null -> {
                     val topic = selectedTopicDocs!!
                     UserDocumentsScreen(
                         category = "topic:${topic.id}",
@@ -286,7 +291,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Divider()
+                                if (doc.localFileName.isNotBlank()) {\n                                    OutlinedButton(\n                                        onClick = { selectedPdf = File(context.filesDir, "transport_safety_library/\${doc.localFileName}") to doc.title },\n                                        modifier = Modifier.fillMaxWidth()\n                                    ) {\n                                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)\n                                        Spacer(Modifier.width(8.dp))\n                                        Text("مشاهده فایل PDF آفلاین")\n                                    }\n                                }\n                                Divider()
                                 Spacer(Modifier.height(12.dp))
                                 Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
                                 Spacer(Modifier.height(12.dp))
@@ -351,7 +356,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                         }
                     }
                 }
-                selected == "فهرست موضوعی" -> {
+                selected == "ضوابط فنی" -> {\n                    OfflineTechnicalLibraryScreen(\n                        database = database,\n                        onBack = { selected = null },\n                        onOpenDocument = { doc ->\n                            selectedDocument = doc\n                            selected = null\n                            historyVisible = false\n                        }\n                    )\n                }\n                selected == "فهرست موضوعی" -> {
                     LegalTaxonomyScreen(
                         database = database,
                         onBack = { selected = null },
