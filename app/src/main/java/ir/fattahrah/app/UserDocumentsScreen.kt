@@ -58,8 +58,13 @@ fun UserDocumentsScreen(
     var busy by remember { mutableStateOf(false) }
     var ownerUnlocked by remember { mutableStateOf(!ownerMode || OwnerAccess.isUnlocked(context)) }
     var ownerCode by remember { mutableStateOf("") }
+    var ownerCodeConfirm by remember { mutableStateOf("") }
     var ownerCodeError by remember { mutableStateOf(false) }
+    var ownerSetupMode by remember { mutableStateOf(ownerMode && !OwnerAccess.isConfigured(context)) }
     val ownerAccessGranted = ownerMode && ownerUnlocked
+    DisposableEffect(ownerMode) {
+        onDispose { if (ownerMode) OwnerAccess.lock(context) }
+    }
     var selectedForDelete by remember { mutableStateOf<UserDocumentEntity?>(null) }
     var selectedForEdit by remember { mutableStateOf<UserDocumentEntity?>(null) }
     var editTitle by remember { mutableStateOf("") }
@@ -132,24 +137,47 @@ fun UserDocumentsScreen(
         if (ownerMode && !ownerUnlocked) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                    Text("دسترسی مدیریت مالک", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        "برای افزودن، ویرایش یا حذف اسناد، کد اختصاصی مالک را وارد کنید.",
+                        if (ownerSetupMode) "تعریف رمز مدیریت مالک" else "دسترسی مدیریت مالک",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        if (ownerSetupMode)
+                            "در اولین استفاده، یک رمز ۸ تا ۳۲ نویسه‌ای تعیین کنید و آن را در جای امنی نگه دارید. این رمز فقط روی همین گوشی ذخیره می‌شود."
+                        else
+                            "برای افزودن، ویرایش یا حذف اسناد، رمز مدیریت مالک را وارد کنید.",
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         textAlign = TextAlign.End,
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
                         value = ownerCode,
-                        onValueChange = { if (it.length <= 16) ownerCode = it.uppercase(); ownerCodeError = false },
+                        onValueChange = { if (it.length <= 32) ownerCode = it; ownerCodeError = false },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("کد دسترسی مالک") },
+                        label = { Text(if (ownerSetupMode) "رمز جدید مالک" else "رمز مدیریت مالک") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
                     )
+                    if (ownerSetupMode) {
+                        OutlinedTextField(
+                            value = ownerCodeConfirm,
+                            onValueChange = { if (it.length <= 32) ownerCodeConfirm = it; ownerCodeError = false },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("تکرار رمز جدید") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                        )
+                    }
                     if (ownerCodeError) {
-                        Text("کد واردشده صحیح نیست.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (ownerSetupMode) "رمزها باید یکسان و بین ۸ تا ۳۲ نویسه باشند."
+                            else "رمز واردشده صحیح نیست.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                     Button(
                         onClick = {
@@ -157,19 +185,31 @@ fun UserDocumentsScreen(
                                 busy = true
                                 scope.launch {
                                     val verified = withContext(Dispatchers.Default) {
-                                        OwnerAccess.verifyAndUnlock(context, ownerCode)
+                                        if (ownerSetupMode) OwnerAccess.configure(context, ownerCode, ownerCodeConfirm)
+                                        else OwnerAccess.verifyAndUnlock(context, ownerCode)
                                     }
                                     ownerUnlocked = verified
                                     ownerCodeError = !verified
-                                    if (verified) ownerCode = ""
+                                    if (verified) {
+                                        ownerCode = ""
+                                        ownerCodeConfirm = ""
+                                        ownerSetupMode = false
+                                    }
                                     busy = false
                                 }
                             }
                         },
-                        enabled = !busy && ownerCode.isNotBlank(),
+                        enabled = !busy && ownerCode.isNotBlank() &&
+                            (!ownerSetupMode || ownerCodeConfirm.isNotBlank()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (busy) "در حال بررسی..." else "فعال‌کردن دسترسی مدیریت")
+                        Text(
+                            when {
+                                busy -> "در حال بررسی..."
+                                ownerSetupMode -> "ثبت رمز و فعال‌سازی مدیریت"
+                                else -> "فعال‌کردن دسترسی مدیریت"
+                            }
+                        )
                     }
                 }
             }
