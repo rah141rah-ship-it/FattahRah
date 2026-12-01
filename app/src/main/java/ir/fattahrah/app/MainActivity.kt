@@ -34,6 +34,7 @@ import ir.fattahrah.app.data.DocumentStatus
 import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.seedInitialLegalCatalog
+import ir.fattahrah.app.data.seedInitialLegalProvisions
 import ir.fattahrah.app.data.seedLegalTopics
 import ir.fattahrah.app.data.toFtsExpression
 import kotlinx.coroutines.delay
@@ -80,6 +81,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     var results by remember { mutableStateOf<List<DocumentEntity>>(emptyList()) }
     var searchError by remember { mutableStateOf(false) }
     var historyVisible by remember { mutableStateOf(false) }
+    var provisionsVisible by rememberSaveable { mutableStateOf(false) }
     var historyVersions by remember { mutableStateOf<List<DocumentVersionEntity>>(emptyList()) }
     var historyLoading by remember { mutableStateOf(false) }
     var compareVersion by remember { mutableStateOf<DocumentVersionEntity?>(null) }
@@ -99,6 +101,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
         withContext(Dispatchers.IO) {
             seedInitialLegalCatalog(database.documentDao())
             seedLegalTopics(database)
+            seedInitialLegalProvisions(database.documentDao(), database.legalProvisionDao())
         }
     }
 
@@ -181,7 +184,14 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                     val doc = selectedDocument!!
                     Text(doc.title,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,color=Navy,fontSize=18.sp)
                     Spacer(Modifier.height(8.dp))
-                    if (historyVisible) {
+                    if (provisionsVisible) {
+                        LegalProvisionsScreen(
+                            document = doc,
+                            dao = database.legalProvisionDao(),
+                            onBack = { provisionsVisible = false },
+                            onOpenSource = { webPageUrl = it }
+                        )
+                    } else if (historyVisible) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                             TextButton(onClick={historyVisible=false}) { Text("بازگشت به متن سند") }
                             Text("تاریخچه نسخه‌ها",fontWeight=FontWeight.Bold,color=Navy,fontSize=16.sp)
@@ -285,6 +295,14 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedButton(
+                                    onClick = { provisionsVisible = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Outlined.Article, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("مشاهده مواد و تبصره‌های ثبت‌شده")
+                                }
+                                OutlinedButton(
                                     onClick={
                                         historyVisible=true
                                         historyLoading=true
@@ -295,7 +313,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                     Spacer(Modifier.width(8.dp))
                                     Text("مشاهده تاریخچه نسخه‌ها")
                                 }
-                                TextButton(onClick={selectedDocument=null; historyVisible=false; historyVersions=emptyList()}) { Text("بازگشت") }
+                                TextButton(onClick={selectedDocument=null; historyVisible=false; provisionsVisible=false; historyVersions=emptyList()}) { Text("بازگشت") }
                             }
                         }
                     }
