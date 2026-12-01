@@ -9,7 +9,6 @@ package ir.fattahrah.app.data
  * PDF bytes and OCR text are not bundled. Legal/technical currency remains unverified.
  */
 suspend fun seedImentaraddodPublications(dao: DocumentDao) {
-    val sourceIndex = "http://imentaraddod.com/نشرات-سازمان-مدیریت-و-برنامه-ریزی-کشور/"
     val entries = listOf(
         DocumentEntity(
             title = "معیارهای فنی طراحی پایانه‌های مسافری جاده‌ای",
