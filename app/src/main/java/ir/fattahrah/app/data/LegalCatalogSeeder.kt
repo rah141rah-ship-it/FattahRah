@@ -115,6 +115,147 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             bodyText = "",
             versionLabel = "پیوند کمکی؛ متن محلی در انتظار بررسی"
         )
+
+        // Technical road-safety publications discovered in transportsafety.ir.
+        // Metadata and source links only; PDF redistribution and current applicability
+        // require separate verification before any document is marked VERIFIED.
+        DocumentEntity(
+            title = "آیین‌نامه ایمنی راه و حریم؛ نشریه ۱-۲۶۷ (نسخه بازنگری‌شده: مبانی طرح راه ایمن)",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان مدیریت و برنامه‌ریزی کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1393",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ پیوند معرفی و بازنشر",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-ایمنی-راه-طرح-راه-ایمن-نشریه-1-267-نسخه-جدید/",
+            bodyText = "",
+            versionLabel = "بازنگری‌شده؛ کاربرد برخی بندها از ۱۴۰۲ با ضابطه ۱۱-۸۰۰ تغییر کرده است؛ نیازمند تطبیق"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه ایمنی ابنیه فنی راه؛ نشریه ۲-۲۶۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان مدیریت و برنامه‌ریزی کشور؛ وزارت راه و ترابری",
+            approvalDate = "1384",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ فایل PDF بازنشرشده",
+            sourceUrl = "https://transportsafety.ir/wp-content/uploads/2015/06/2672.pdf",
+            bodyText = "",
+            versionLabel = "PDF شناسایی‌شده؛ نسخه و اعتبار جاری باید بررسی شود"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه علائم ایمنی راه؛ نشریه ۳-۲۶۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان برنامه و بودجه کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1384",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-علایم-ایمنی-راه-نشریه-3-267/",
+            bodyText = "",
+            versionLabel = "صفحه منبع شناسایی شد؛ فایل و آخرین ویرایش باید تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه تجهیزات ایمنی راه؛ نشریه ۴-۲۶۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان برنامه و بودجه کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1384",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-تجهیزات-ایمنی-راه-نشریه-4-267/",
+            bodyText = "",
+            versionLabel = "دارای بازنگری با عنوان حاشیه ایمن راه؛ تعیین نسخه جاری لازم است"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه تأسیسات ایمنی راه؛ نشریه ۵-۲۶۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان برنامه و بودجه کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1384",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-تاسیسات-ایمنی-راه-نشریه-5-267/",
+            bodyText = "",
+            versionLabel = "صفحه منبع شناسایی شد؛ فایل و آخرین ویرایش باید تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه ایمنی بهره‌برداری راه؛ نشریه ۶-۲۶۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان برنامه و بودجه کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1384",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-ایمنی-بهره-برداری-نشریه-6-267/",
+            bodyText = "",
+            versionLabel = "صفحه منبع شناسایی شد؛ فایل و آخرین ویرایش باید تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "آیین‌نامه ایمنی راه در عملیات اجرایی؛ نشریه ۷-۲۶۷ (نسخه ۱۴۰۲)",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان برنامه و بودجه کشور؛ نظام فنی و اجرایی",
+            approvalDate = "1402",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/آیین-نامه-ایمنی-راه-در-عملیات-اجرایی-نشریه-7-267/",
+            bodyText = "",
+            versionLabel = "نسخه ۱۴۰۲ به همراه پیوست؛ فایل و وضعیت ابلاغ باید تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "راهنمای نگهداری از علائم و تجهیزات ایمنی راه؛ نشریه ۳۷۰",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "مرجع فنی منتشرکننده؛ نیازمند تطبیق شناسنامه",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه معرفی سند",
+            sourceUrl = "https://transportsafety.ir/راهنمای-نگهداری-از-علائم-و-تجهیزات-ایمنی-راه-نشریه-370/",
+            bodyText = "",
+            versionLabel = "صفحه منبع شناسایی شد؛ شناسنامه و فایل باید بررسی شود"
+        ),
+        DocumentEntity(
+            title = "قوانین و ضوابط مرتبط با ایمنی معابر شهری؛ مجموعه منابع",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "چند مرجع؛ از جمله سازمان ملی استاندارد، وزارت راه و شهرسازی و شهرداری‌ها",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه گردآوری منابع",
+            sourceUrl = "https://transportsafety.ir/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
+            bodyText = "",
+            versionLabel = "صفحه گردآوری؛ هر سند باید جداگانه شناسایی و ارزیابی شود"
+        ),
+        DocumentEntity(
+            title = "استاندارد ملی معابر شهری؛ طبقه‌بندی شماره ۱۴۱۴۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان ملی استاندارد ایران",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ ارجاع به استاندارد ملی",
+            sourceUrl = "https://transportsafety.ir/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
+            bodyText = "",
+            versionLabel = "شماره استاندارد ثبت شد؛ نسخه و مجوز بازنشر باید بررسی شود"
+        ),
+        DocumentEntity(
+            title = "استاندارد ملی معابر شهری؛ آرام‌سازی ترافیک شماره ۱۴۲۳۷",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان ملی استاندارد ایران",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ ارجاع به استاندارد ملی",
+            sourceUrl = "https://transportsafety.ir/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
+            bodyText = "",
+            versionLabel = "شماره استاندارد ثبت شد؛ نسخه و مجوز بازنشر باید بررسی شود"
+        ),
+        DocumentEntity(
+            title = "استاندارد ملی معابر شهری؛ مسیرهای دوچرخه‌سواری شماره ۲۰۹۸۱",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان ملی استاندارد ایران",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ ارجاع به استاندارد ملی",
+            sourceUrl = "https://transportsafety.ir/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
+            bodyText = "",
+            versionLabel = "شماره استاندارد ثبت شد؛ نسخه و مجوز بازنشر باید بررسی شود"
+        ),
+        DocumentEntity(
+            title = "مجموعه ضوابط و دستورالعمل‌های کاربردی مدیریت ترافیک شهری",
+            category = "ضوابط، نشریات و استانداردهای فنی",
+            issuer = "سازمان حمل‌ونقل و ترافیک شهرداری تهران",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایمنی راه و حمل‌ونقل؛ صفحه گردآوری منابع",
+            sourceUrl = "https://transportsafety.ir/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
+            bodyText = "",
+            versionLabel = "شامل موضوعاتی مانند سرعت‌گیر، آرام‌سازی، جزایر ایمنی و تابلوهای هدایت؛ فایل و نسخه باید بررسی شود"
+        ),
     )
 
     entries.forEach { entry ->
