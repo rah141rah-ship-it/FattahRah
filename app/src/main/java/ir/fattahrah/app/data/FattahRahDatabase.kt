@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class, LegalProvisionEntity::class, ProvisionTopicCrossRef::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class FattahRahDatabase : RoomDatabase() {
@@ -148,6 +148,12 @@ abstract class FattahRahDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE documents ADD COLUMN localFileName TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile private var INSTANCE: FattahRahDatabase? = null
 
         fun getInstance(context: Context): FattahRahDatabase =
@@ -157,7 +163,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
                     FattahRahDatabase::class.java,
                     "fattahrah_documents.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { INSTANCE = it }
             }
