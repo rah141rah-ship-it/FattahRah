@@ -62,9 +62,83 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary=Green, secondary=Red, background=Canvas, surface=Color.White, onSurface=Navy)) {
-                FattahRahHome(database)
+                var splashVisible by remember { mutableStateOf(true) }
+                LaunchedEffect(Unit) {
+                    delay(1800)
+                    splashVisible = false
+                }
+                if (splashVisible) FattahRahSplash() else FattahRahHome(database)
             }
         }
+    }
+}
+
+@Composable
+private fun FattahRahSplash() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(Navy),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(Modifier.width(42.dp).height(4.dp).background(Green))
+                Box(Modifier.width(42.dp).height(4.dp).background(Color.White))
+                Box(Modifier.width(42.dp).height(4.dp).background(Red))
+            }
+            Spacer(Modifier.height(34.dp))
+            Surface(
+                shape = RoundedCornerShape(30.dp),
+                color = Color.White,
+                shadowElevation = 12.dp
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.fattahrah_mark),
+                    contentDescription = "نشان فتاح‌راه؛ حرف F، مسیر جاده و کتاب",
+                    modifier = Modifier.padding(18.dp).size(116.dp)
+                )
+            }
+            Spacer(Modifier.height(25.dp))
+            Text(
+                "فتاح‌راه",
+                color = Color.White,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(9.dp))
+            Text(
+                "دانش راه، قانون راه، ایمنی راه",
+                color = Color(0xFFDCE7E1),
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(22.dp))
+            Text(
+                "مرجع تخصصی قوانین و مقررات راه، راهداری و حمل‌ونقل جاده‌ای",
+                color = Color(0xFFB8C6D2),
+                fontSize = 12.sp,
+                lineHeight = 21.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(42.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = Color.White,
+                strokeWidth = 2.dp
+            )
+        }
+        Text(
+            "طراحی و توسعه: مهدی فتاحی",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp),
+            color = Color(0xFFB8C6D2),
+            fontSize = 11.sp
+        )
     }
 }
 
