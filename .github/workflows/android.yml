@@ -76,6 +76,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -memory 4096
           disable-animations: true
+          disable-linux-hw-accel: false
           script: gradle --no-daemon connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
