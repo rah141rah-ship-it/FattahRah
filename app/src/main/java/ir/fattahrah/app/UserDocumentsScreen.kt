@@ -41,6 +41,7 @@ import java.io.File
 @Composable
 fun UserDocumentsScreen(
     category: String,
+    displayCategory: String = category,
     database: FattahRahDatabase,
     ownerMode: Boolean,
     onBack: () -> Unit
@@ -232,12 +233,12 @@ fun UserDocumentsScreen(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("اسناد این بخش", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(displayCategory, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
 
         Text(
-            "اسناد شخصی این بخش جدا از بانک قوانین تأییدشده نگهداری می‌شوند.",
+            "اسناد اختصاصی این بخش جدا از بانک قوانین تأییدشده نگهداری می‌شوند.",
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -357,7 +358,7 @@ fun UserDocumentsScreen(
     if (pendingUri != null && ownerAccessGranted) {
         AlertDialog(
             onDismissRequest = { if (!busy) pendingUri = null },
-            title = { Text("ثبت سند در «$category»") },
+            title = { Text("ثبت سند در «$displayCategory»") },
             text = {
                 Column {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("عنوان سند") }, singleLine = true)
