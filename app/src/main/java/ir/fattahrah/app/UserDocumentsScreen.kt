@@ -22,12 +22,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.UserDocumentEntity
 import ir.fattahrah.app.data.UserDocumentStorage
+import ir.fattahrah.app.data.OwnerAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,13 +56,17 @@ fun UserDocumentsScreen(
     var description by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var ownerUnlocked by remember { mutableStateOf(!ownerMode || OwnerAccess.isUnlocked(context)) }
+    var ownerCode by remember { mutableStateOf("") }
+    var ownerCodeError by remember { mutableStateOf(false) }
+    val ownerAccessGranted = ownerMode && ownerUnlocked
     var selectedForDelete by remember { mutableStateOf<UserDocumentEntity?>(null) }
     var selectedForEdit by remember { mutableStateOf<UserDocumentEntity?>(null) }
     var editTitle by remember { mutableStateOf("") }
     var editDescription by remember { mutableStateOf("") }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null && ownerMode) {
+        if (uri != null && ownerAccessGranted) {
             scope.launch {
                 busy = true
                 error = null
@@ -121,12 +129,67 @@ fun UserDocumentsScreen(
     }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.End) {
+        if (ownerMode && !ownerUnlocked) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+                    Text("دسترسی مدیریت مالک", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "برای افزودن، ویرایش یا حذف اسناد، کد اختصاصی مالک را وارد کنید.",
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = ownerCode,
+                        onValueChange = { ownerCode = it.uppercase(); ownerCodeError = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("کد دسترسی مالک") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                    )
+                    if (ownerCodeError) {
+                        Text("کد واردشده صحیح نیست.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = {
+                            if (!busy && ownerCode.isNotBlank()) {
+                                busy = true
+                                scope.launch {
+                                    val verified = withContext(Dispatchers.Default) {
+                                        OwnerAccess.verifyAndUnlock(context, ownerCode)
+                                    }
+                                    ownerUnlocked = verified
+                                    ownerCodeError = !verified
+                                    if (verified) ownerCode = ""
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = !busy && ownerCode.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (busy) "در حال بررسی..." else "فعال‌کردن دسترسی مدیریت")
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) { Text("بازگشت") }
+            Row {
+                if (ownerAccessGranted) {
+                    TextButton(onClick = {
+                        OwnerAccess.lock(context)
+                        ownerUnlocked = false
+                        ownerCode = ""
+                    }) { Text("قفل مدیریت") }
+                }
+                TextButton(onClick = onBack) { Text("بازگشت") }
+            }
             Column(horizontalAlignment = Alignment.End) {
                 Text("اسناد این بخش", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -141,7 +204,7 @@ fun UserDocumentsScreen(
             style = MaterialTheme.typography.bodySmall
         )
 
-        if (ownerMode) {
+        if (ownerAccessGranted) {
             OutlinedButton(
                 onClick = { folderPicker.launch(treeUri) },
                 modifier = Modifier.fillMaxWidth(),
@@ -242,7 +305,7 @@ fun UserDocumentsScreen(
         }
     }
 
-    if (pendingUri != null && ownerMode) {
+    if (pendingUri != null && ownerAccessGranted) {
         AlertDialog(
             onDismissRequest = { if (!busy) pendingUri = null },
             title = { Text("ثبت سند در «$category»") },
