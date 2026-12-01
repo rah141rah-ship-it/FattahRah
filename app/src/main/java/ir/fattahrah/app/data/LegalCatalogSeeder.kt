@@ -32,6 +32,18 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             versionLabel = "پیوند منبع؛ متن محلی در انتظار بررسی"
         ),
         DocumentEntity(
+            title = "قانون شهرداری",
+            category = "قوانین و مقررات",
+            issuer = "کمیسیون مشترک مجلسین",
+            approvalDate = "1334/04/11",
+            publicationDate = "",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "سامانه ملی قوانین و مقررات جمهوری اسلامی ایران؛ متن تنقیحی با اصلاحات و الحاقات بعدی",
+            sourceUrl = "https://qavanin.ir/Law/TreeText/?IDS=15925545104560378787",
+            bodyText = "",
+            versionLabel = "پیوند رسمی؛ متن محلی و وضعیت مواد در انتظار تطبیق"
+        ),
+        DocumentEntity(
             title = "قانون ایمنی راه‌ها و راه‌آهن",
             category = "قوانین و مقررات",
             issuer = "مجلس شورای ملی",
