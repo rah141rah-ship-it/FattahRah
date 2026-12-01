@@ -33,6 +33,7 @@ import ir.fattahrah.app.data.DocumentEntity
 import ir.fattahrah.app.data.DocumentStatus
 import ir.fattahrah.app.data.DocumentVersionEntity
 import ir.fattahrah.app.data.FattahRahDatabase
+import ir.fattahrah.app.data.seedImentaraddodPublications
 import ir.fattahrah.app.data.seedInitialLegalCatalog
 import ir.fattahrah.app.data.seedInitialLegalProvisions
 import ir.fattahrah.app.data.seedLegalTopics
@@ -101,6 +102,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             seedInitialLegalCatalog(database.documentDao())
+            seedImentaraddodPublications(database.documentDao())
             seedLegalTopics(database)
             seedInitialLegalProvisions(database.documentDao(), database.legalProvisionDao())
         }
