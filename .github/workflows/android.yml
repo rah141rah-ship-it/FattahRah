@@ -56,7 +56,8 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           cp build/FattahRah-TransportSafety-Library.zip app/src/main/assets/transport_safety_library.zip
-          cp build/transport_safety_library/manifest.json app/src/main/assets/transport_safety_library_manifest.json
+          unzip -p build/FattahRah-TransportSafety-Library.zip transport_safety_library/manifest.json > app/src/main/assets/transport_safety_library_manifest.json
+          test -s app/src/main/assets/transport_safety_library_manifest.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
