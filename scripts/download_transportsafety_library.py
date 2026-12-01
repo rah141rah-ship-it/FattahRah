@@ -48,7 +48,11 @@ class Links(html.parser.HTMLParser):
                 self.hrefs.append(href)
 
 def get(url: str) -> bytes:
-    req = Request(url, headers={"User-Agent": UA})
+    parsed = urlparse(url)
+    encoded_path = quote(parsed.path, safe="/%:@")
+    encoded_query = quote(parsed.query, safe="=&%:@")
+    encoded_url = urlunparse((parsed.scheme, parsed.netloc, encoded_path, parsed.params, encoded_query, parsed.fragment))
+    req = Request(encoded_url, headers={"User-Agent": UA})
     with urlopen(req, timeout=45) as res:
         return res.read()
 
