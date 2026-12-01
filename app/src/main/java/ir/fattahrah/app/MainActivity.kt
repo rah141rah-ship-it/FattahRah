@@ -81,6 +81,8 @@ private val sections = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FattahRahHome(database: FattahRahDatabase) {
+    val context = LocalContext.current
+    var selectedPdf by remember { mutableStateOf<Pair<File, String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedDocument by remember { mutableStateOf<DocumentEntity?>(null) }
@@ -110,6 +112,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
             seedImentaraddodPublications(database.documentDao())
             seedLegalTopics(database)
             seedInitialLegalProvisions(database.documentDao(), database.legalProvisionDao())
+            TransportSafetyLibraryImporter.importIfNeeded(context, database)
         }
     }
 
