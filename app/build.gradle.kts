@@ -14,6 +14,7 @@ android {
         applicationId = "ir.fattahrah.app"
         minSdk = 26
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 22
         versionName = "0.22.0"
         buildConfigField("String", "API_BASE_URL", "\"$escapedApiBaseUrl\"")
@@ -45,5 +46,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     kapt("androidx.room:room-compiler:2.6.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 kapt { correctErrorTypes = true }

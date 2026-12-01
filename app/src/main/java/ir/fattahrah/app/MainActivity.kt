@@ -1,6 +1,7 @@
 package ir.fattahrah.app
 
 import android.os.Bundle
+import android.util.Log
 import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -108,14 +109,35 @@ private fun FattahRahHome(database: FattahRahDatabase) {
         }
     }
 
+    var startupIssue by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            seedInitialLegalCatalog(database.documentDao())
-            seedImentaraddodPublications(database.documentDao())
-            seedLegalTopics(database)
-            seedInitialLegalProvisions(database.documentDao(), database.legalProvisionDao())
-            TransportSafetyLibraryImporter.importIfNeeded(context, database)
+        val issue = withContext(Dispatchers.IO) {
+            val failures = mutableListOf<String>()
+            suspend fun runStartupStage(name: String, action: suspend () -> Unit) {
+                try {
+                    action()
+                } catch (error: Exception) {
+                    Log.e("FattahRahStartup", name, error)
+                    failures += "$name: ${error.javaClass.simpleName}: ${error.localizedMessage ?: "بدون شرح"}"
+                }
+            }
+
+            runStartupStage("فهرست قوانین") { seedInitialLegalCatalog(database.documentDao()) }
+            runStartupStage("نشریات") { seedImentaraddodPublications(database.documentDao()) }
+            runStartupStage("فهرست موضوعی") { seedLegalTopics(database) }
+            runStartupStage("مواد قانونی") {
+                seedInitialLegalProvisions(database.documentDao(), database.legalProvisionDao())
+            }
+            runStartupStage("کتابخانه PDF") {
+                val summary = TransportSafetyLibraryImporter.importIfNeeded(context, database)
+                if (summary.message.startsWith("ورود کتابخانه انجام نشد")) {
+                    error(summary.message)
+                }
+            }
+            failures.joinToString("\n")
         }
+        startupIssue = issue.ifBlank { null }
     }
 
     LaunchedEffect(historyVisible, selectedDocument?.id) {
@@ -172,6 +194,20 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                 }
             }
             Spacer(Modifier.height(16.dp))
+            startupIssue?.let { issue ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF1F0)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
+                        Text("بخشی از راه‌اندازی با خطا روبه‌رو شد", color = Color(0xFF9B1C1C), fontWeight = FontWeight.Bold)
+                        Text(issue, color = Color(0xFF6D2424), textAlign = TextAlign.End, fontSize = 11.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
             OutlinedTextField(
                 value=query,
                 onValueChange={query=it},

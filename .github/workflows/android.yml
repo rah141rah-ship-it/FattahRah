@@ -67,6 +67,16 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
+      - name: Runtime smoke test on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -memory 4096
+          disable-animations: true
+          script: gradle --no-daemon connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
