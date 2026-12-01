@@ -8,7 +8,7 @@ or mirror the entire website.
 from __future__ import annotations
 import hashlib, html.parser, json, os, re, sys, time
 from pathlib import Path
-from urllib.parse import urljoin, urlparse, unquote
+from urllib.parse import urljoin, urlparse, unquote, quote, urlunparse
 from urllib.request import Request, urlopen
 
 BASE = "https://transportsafety.ir"
