@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class, LegalProvisionEntity::class],
-    version = 6,
+    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class, LegalProvisionEntity::class, ProvisionTopicCrossRef::class],
+    version = 7,
     exportSchema = false
 )
 abstract class FattahRahDatabase : RoomDatabase() {
@@ -132,6 +132,22 @@ abstract class FattahRahDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS provision_topic_cross_ref (
+                        provisionId INTEGER NOT NULL,
+                        topicId TEXT NOT NULL,
+                        PRIMARY KEY(provisionId, topicId),
+                        FOREIGN KEY(provisionId) REFERENCES legal_provisions(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(topicId) REFERENCES legal_topics(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_provision_topic_cross_ref_topicId ON provision_topic_cross_ref(topicId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_provision_topic_cross_ref_provisionId ON provision_topic_cross_ref(provisionId)")
+            }
+        }
+
         @Volatile private var INSTANCE: FattahRahDatabase? = null
 
         fun getInstance(context: Context): FattahRahDatabase =
@@ -141,7 +157,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
                     FattahRahDatabase::class.java,
                     "fattahrah_documents.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { INSTANCE = it }
             }
