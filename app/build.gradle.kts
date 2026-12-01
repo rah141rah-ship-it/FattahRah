@@ -14,8 +14,8 @@ android {
         applicationId = "ir.fattahrah.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.20.0"
+        versionCode = 21
+        versionName = "0.21.0"
         buildConfigField("String", "API_BASE_URL", "\"$escapedApiBaseUrl\"")
         buildConfigField("boolean", "OWNER_MODE", ownerMode.toString())
     }
@@ -39,6 +39,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
