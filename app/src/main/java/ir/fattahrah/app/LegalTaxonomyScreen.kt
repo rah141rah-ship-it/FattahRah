@@ -28,7 +28,9 @@ private val TGreen = Color(0xFF168447)
 fun LegalTaxonomyScreen(
     database: FattahRahDatabase,
     onBack: () -> Unit,
-    onOpenDocument: (DocumentEntity) -> Unit
+    onOpenDocument: (DocumentEntity) -> Unit,
+    ownerMode: Boolean = false,
+    onManageTopicDocuments: (LegalTopicEntity) -> Unit = {}
 ) {
     var parent by remember { mutableStateOf<LegalTopicEntity?>(null) }
     var selected by remember { mutableStateOf<LegalTopicEntity?>(null) }
@@ -73,6 +75,15 @@ fun LegalTaxonomyScreen(
         }
 
         if (selected != null) {
+            if (ownerMode) {
+                OutlinedButton(
+                    onClick = { selected?.let(onManageTopicDocuments) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("مدیریت اسناد اختصاصی این زیرشاخه")
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 "اسناد مرتبط با این زیرشاخه",
                 Modifier.fillMaxWidth(),
