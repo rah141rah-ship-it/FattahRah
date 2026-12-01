@@ -215,7 +215,7 @@ def main():
                 "title": label,
                 "source_url": url,
                 "source_pages": sources,
-                "category": "ضوابط، نشریات و استانداردهای فنی",
+                "category": classify_category(combined + " " + name),
                 "topic_ids": topic_ids(combined + " " + name),
                 "bytes": len(data),
                 "sha256": hashlib.sha256(data).hexdigest()
