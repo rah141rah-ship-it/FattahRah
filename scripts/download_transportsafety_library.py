@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Download the public PDF files linked from the curated transportsafety.ir library pages.
+"""Mirror every PDF linked from the transportsafety.ir WordPress sitemap.
 
-Only same-origin PDF links are accepted. Every file is checked for a PDF signature,
-hashed, and recorded in manifest.json. The script intentionally does not scrape
-or mirror the entire website.
+The mirror is bounded, same-origin only, verifies PDF signatures, hashes each file,
+and preserves the page/anchor metadata needed for offline classification.
 """
 from __future__ import annotations
-import hashlib, html.parser, json, os, re, sys, time
+import concurrent.futures, hashlib, html.parser, json, os, re, sys, time, xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urljoin, urlparse, unquote, quote, urlunparse
 from urllib.request import Request, urlopen
 
 BASE = "https://transportsafety.ir"
-PAGES = [
+SITEMAPS = [BASE + "/wp-sitemap.xml", BASE + "/sitemap_index.xml"]
+FALLBACK_PAGES = [
+    BASE + "/",
     BASE + "/آیین-نامه-ها-ی-ایمنی-راه-کشور-ایران/",
     BASE + "/آیین-نامه-ایمنی-راه-طرح-راه-ایمن-نشریه-1-267-نسخه-جدید/",
     BASE + "/آیین-نامه-ایمنی-ابنیه-فنی/",
@@ -25,100 +26,199 @@ PAGES = [
     BASE + "/قوانین-و-ضوابط-ایمنی-معابر-شهری/",
     BASE + "/قانون-حریم-راه-ها/",
 ]
-# Known direct files confirmed on the source site; page crawling discovers the rest.
-KNOWN = [
-    BASE + "/wp-content/uploads/2015/06/2672.pdf",
-    BASE + "/wp-content/uploads/2016/09/Code267-1_r1-950220final.pdf",
-    BASE + "/wp-content/uploads/2019/12/Code267-3.pdf",
-    BASE + "/wp-content/uploads/2015/06/2677.pdf",  # legacy edition; retained separately
-]
 OUT = Path("build/transport_safety_library")
-MAX_FILE = 80 * 1024 * 1024
-MAX_TOTAL = 450 * 1024 * 1024
-UA = "FattahRah-OfflineLibrary/1.0 (+https://github.com/rah141rah-ship-it/FattahRah)"
-
-class Links(html.parser.HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-    def handle_starttag(self, tag, attrs):
-        if tag.lower() == "a":
-            href = dict(attrs).get("href")
-            if href:
-                self.hrefs.append(href)
+MAX_FILE = 100 * 1024 * 1024
+MAX_TOTAL = 1024 * 1024 * 1024
+MAX_PAGES = 1200
+UA = "FattahRah-OfflineLibrary/1.1 (+https://github.com/rah141rah-ship-it/FattahRah)"
 
 def get(url: str) -> bytes:
-    parsed = urlparse(url)
-    encoded_path = quote(parsed.path, safe="/%:@")
-    encoded_query = quote(parsed.query, safe="=&%:@")
-    encoded_url = urlunparse((parsed.scheme, parsed.netloc, encoded_path, parsed.params, encoded_query, parsed.fragment))
-    req = Request(encoded_url, headers={"User-Agent": UA})
-    with urlopen(req, timeout=45) as res:
+    p = urlparse(url)
+    encoded = urlunparse((p.scheme, p.netloc, quote(p.path, safe="/%:@"), p.params, quote(p.query, safe="=&%:@"), p.fragment))
+    req = Request(encoded, headers={"User-Agent": UA})
+    with urlopen(req, timeout=35) as res:
         return res.read()
 
-def safe_name(url: str) -> str:
+def same_origin(url: str) -> bool:
+    p = urlparse(url)
+    return p.scheme in ("http", "https") and p.hostname == "transportsafety.ir"
+
+class PageParser(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.title = ""
+        self.in_title = False
+        self.links = []
+        self.anchor = None
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "title":
+            self.in_title = True
+        if tag.lower() == "a":
+            href = attrs.get("href")
+            if href:
+                self.anchor = {"href": href, "text": ""}
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+        if self.anchor is not None:
+            self.anchor["text"] += data
+    def handle_endtag(self, tag):
+        if tag.lower() == "title":
+            self.in_title = False
+        if tag.lower() == "a" and self.anchor is not None:
+            self.links.append(self.anchor)
+            self.anchor = None
+
+def sitemap_locations(url: str):
+    data = get(url)
+    root = ET.fromstring(data)
+    locs = []
+    for el in root.iter():
+        if el.tag.endswith("loc") and el.text:
+            locs.append(el.text.strip())
+    return locs
+
+def collect_pages(errors):
+    pages = set()
+    sitemap_queue = list(SITEMAPS)
+    seen_maps = set()
+    while sitemap_queue and len(seen_maps) < 30:
+        sm = sitemap_queue.pop(0)
+        if sm in seen_maps:
+            continue
+        seen_maps.add(sm)
+        try:
+            locs = sitemap_locations(sm)
+            for loc in locs:
+                if not same_origin(loc):
+                    continue
+                if loc.lower().endswith(".xml"):
+                    sitemap_queue.append(loc)
+                elif not urlparse(loc).path.lower().endswith((".jpg",".jpeg",".png",".webp",".pdf",".zip")):
+                    pages.add(loc)
+        except Exception as exc:
+            errors.append({"sitemap": sm, "error": str(exc)})
+    if not pages:
+        pages.update(FALLBACK_PAGES)
+    return sorted(pages)[:MAX_PAGES]
+
+def topic_ids(text):
+    t = text.lower()
+    ids = set()
+    rules = [
+        (r"267.?1|حریم|طرح راه ایمن|راه ایمن", ["02.01","02.02","03.01","03.03","06.01","06.02","14.03"]),
+        (r"267.?2|ابنیه|پل|تونل|دیوار حایل", ["03.03","06.05","14.03"]),
+        (r"267.?3|علایم|علائم|تابلو|خط.?کشی", ["04.01","04.02","04.05","04.06","14.03"]),
+        (r"267.?4|تجهیزات|حاشیه ایمن|حفاظ|ضربه.?گیر", ["03.03","03.04","04.04","14.03"]),
+        (r"267.?5|تاسیسات|تأسیسات|روشنایی|تجهیزات جانبی", ["02.02","03.05","14.03"]),
+        (r"267.?6|بهره.?برداری|نگهداری راه|راننده حرفه", ["07.01","07.04","07.05","10.04","14.03"]),
+        (r"267.?7|عملیات اجرایی|کارگاه|ایمنی کارگاه", ["08.02","08.04","08.05","04.04","14.03"]),
+        (r"370|نگهداری.*علایم|نگهداری.*علائم", ["04.06","07.01","07.05","14.05"]),
+        (r"معابر شهری|شهری|آرام.?سازی|سرعت.?گیر|سرعت.?کاه", ["05.02","05.03","11.02","11.03","14.04"]),
+        (r"دوچرخه|پیاده|عابر", ["11.02","14.04"]),
+        (r"طرح هندسی|تقاطع|دوربرگردان|راه شهری", ["06.01","06.02","06.03","06.04","11.02","14.03"]),
+        (r"حریم راه|حریم راه.?آهن", ["02.01","02.02","02.03","14.03"]),
+        (r"تصادف|سانحه|ایمنی راه", ["03.01","03.02","03.06","14.03"]),
+    ]
+    for pattern, values in rules:
+        if re.search(pattern, t):
+            ids.update(values)
+    return sorted(ids or {"14.06"})
+
+def safe_name(url):
     name = unquote(os.path.basename(urlparse(url).path)) or "document.pdf"
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
     if not name.lower().endswith(".pdf"):
         name += ".pdf"
-    return name[:120]
+    if len(name) > 90:
+        stem, ext = os.path.splitext(name)
+        name = stem[:70] + ext
+    return name
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    found = set(KNOWN)
-    page_errors = []
-    for page in PAGES:
-        try:
-            parser = Links()
-            parser.feed(get(page).decode("utf-8", "replace"))
-            for href in parser.hrefs:
-                absolute = urljoin(page, href)
-                parsed = urlparse(absolute)
-                if parsed.scheme in ("http", "https") and parsed.hostname == "transportsafety.ir" and parsed.path.lower().endswith(".pdf"):
-                    found.add(absolute.split("#", 1)[0])
-        except Exception as exc:
-            page_errors.append({"page": page, "error": str(exc)})
+    errors = []
+    pages = collect_pages(errors)
+    page_meta = {}
+    def read_page(url):
+        parser = PageParser()
+        parser.feed(get(url).decode("utf-8", "replace"))
+        return url, parser.title.strip(), parser.links
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        futures = {pool.submit(read_page, p): p for p in pages}
+        for fut in concurrent.futures.as_completed(futures):
+            page = futures[fut]
+            try:
+                url, title, links = fut.result()
+                page_meta[url] = (title, links)
+            except Exception as exc:
+                errors.append({"page": page, "error": str(exc)})
+
+    found = {}
+    for page, (page_title, links) in page_meta.items():
+        for link in links:
+            absolute = urljoin(page, link["href"]).split("#",1)[0]
+            p = urlparse(absolute)
+            if same_origin(absolute) and p.path.lower().endswith(".pdf"):
+                found.setdefault(absolute, []).append({
+                    "source_page": page,
+                    "source_page_title": page_title,
+                    "link_title": re.sub(r"\s+", " ", link["text"]).strip()
+                })
 
     manifest = {
-        "library": "فتاح‌راه | مجموعه اسناد فنی transportsafety.ir",
+        "library": "فتاح‌راه | کتابخانه آفلاین transportsafety.ir",
         "source": BASE,
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "method": "PDF links extracted from curated source pages; known direct PDF links included",
+        "pages_discovered": len(pages),
+        "pages_read": len(page_meta),
+        "method": "PDF links crawled from same-origin WordPress sitemap pages",
         "files": [],
-        "page_errors": page_errors,
-        "failed_downloads": [],
+        "errors": errors,
+        "failed_downloads": []
     }
     total = 0
-    used_names = set()
+    used = set()
     for url in sorted(found):
         try:
             data = get(url)
             if not data.startswith(b"%PDF-"):
-                raise ValueError("Response is not a PDF")
-            if len(data) > MAX_FILE:
-                raise ValueError(f"File exceeds {MAX_FILE} byte limit")
-            if total + len(data) > MAX_TOTAL:
-                raise ValueError(f"Library total would exceed {MAX_TOTAL} byte limit")
+                raise ValueError("response is not a PDF")
+            if len(data) > MAX_FILE or total + len(data) > MAX_TOTAL:
+                raise ValueError("configured library size limit exceeded")
             name = safe_name(url)
-            stem, ext = os.path.splitext(name)
-            if name in used_names:
-                name = f"{stem}_{hashlib.sha256(url.encode()).hexdigest()[:8]}{ext}"
-            used_names.add(name)
+            if name in used:
+                stem, ext = os.path.splitext(name)
+                name = f"{stem}_{hashlib.sha256(url.encode()).hexdigest()[:10]}{ext}"
+            used.add(name)
             (OUT / name).write_bytes(data)
             total += len(data)
+            sources = found[url]
+            primary = max(sources, key=lambda x: len(x["link_title"]))
+            label = primary["link_title"] or primary["source_page_title"] or name
+            combined = " ".join(x["source_page_title"] + " " + x["link_title"] for x in sources)
             manifest["files"].append({
-                "file": name, "source_url": url, "bytes": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "file": name,
+                "title": label,
+                "source_url": url,
+                "source_pages": sources,
+                "category": "ضوابط، نشریات و استانداردهای فنی",
+                "topic_ids": topic_ids(combined + " " + name),
+                "bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest()
             })
-            print(f"OK {name} ({len(data)} bytes)")
+            print(f"OK {name} | {label[:90]} | {len(data)} bytes")
         except Exception as exc:
             manifest["failed_downloads"].append({"url": url, "error": str(exc)})
             print(f"SKIP {url}: {exc}", file=sys.stderr)
 
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Downloaded {len(manifest['files'])} PDF(s), {total} bytes.")
+    print(f"Pages: {len(page_meta)}/{len(pages)}; PDFs: {len(manifest['files'])}; total bytes: {total}; failed PDFs: {len(manifest['failed_downloads'])}")
     if not manifest["files"]:
-        raise SystemExit("No PDF files were downloaded; refusing to publish an empty library pack.")
+        raise SystemExit("No PDF files downloaded; refusing to publish an empty library.")
+    if manifest["failed_downloads"]:
+        print("WARNING: Some PDFs failed; inspect manifest.json and job logs.", file=sys.stderr)
 
 if __name__ == "__main__":
     main()
