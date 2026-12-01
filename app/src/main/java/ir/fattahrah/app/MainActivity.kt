@@ -188,7 +188,11 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                         onWebViewCreated = { activeWebView = it }
                     )
                 }
-                selectedPdf != null -> {\n                    val pdf = selectedPdf!!\n                    OfflinePdfScreen(file = pdf.first, title = pdf.second, onBack = { selectedPdf = null })\n                }\n                selectedTopicDocs != null -> {
+                selectedPdf != null -> {
+                    val pdf = selectedPdf!!
+                    OfflinePdfScreen(file = pdf.first, title = pdf.second, onBack = { selectedPdf = null })
+                }
+                selectedTopicDocs != null -> {
                     val topic = selectedTopicDocs!!
                     UserDocumentsScreen(
                         category = "topic:${topic.id}",
@@ -291,7 +295,17 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                if (doc.localFileName.isNotBlank()) {\n                                    OutlinedButton(\n                                        onClick = { selectedPdf = File(context.filesDir, "transport_safety_library/\${doc.localFileName}") to doc.title },\n                                        modifier = Modifier.fillMaxWidth()\n                                    ) {\n                                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)\n                                        Spacer(Modifier.width(8.dp))\n                                        Text("مشاهده فایل PDF آفلاین")\n                                    }\n                                }\n                                Divider()
+                                if (doc.localFileName.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = { selectedPdf = File(context.filesDir, "transport_safety_library/${doc.localFileName}") to doc.title },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("مشاهده فایل PDF آفلاین")
+                                    }
+                                }
+                                Divider()
                                 Spacer(Modifier.height(12.dp))
                                 Text(doc.bodyText.ifBlank { "متن سند هنوز ثبت نشده است." },modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.End,lineHeight=25.sp)
                                 Spacer(Modifier.height(12.dp))
@@ -356,7 +370,18 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                         }
                     }
                 }
-                selected == "ضوابط فنی" -> {\n                    OfflineTechnicalLibraryScreen(\n                        database = database,\n                        onBack = { selected = null },\n                        onOpenDocument = { doc ->\n                            selectedDocument = doc\n                            selected = null\n                            historyVisible = false\n                        }\n                    )\n                }\n                selected == "فهرست موضوعی" -> {
+                selected == "ضوابط فنی" -> {
+                    OfflineTechnicalLibraryScreen(
+                        database = database,
+                        onBack = { selected = null },
+                        onOpenDocument = { doc ->
+                            selectedDocument = doc
+                            selected = null
+                            historyVisible = false
+                        }
+                    )
+                }
+                selected == "فهرست موضوعی" -> {
                     LegalTaxonomyScreen(
                         database = database,
                         onBack = { selected = null },
