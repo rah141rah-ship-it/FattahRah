@@ -194,6 +194,15 @@ fun LegalTaxonomyScreen(
             }
         } else {
             val topics = if (parent == null) roots else children
+            if (ownerMode && parent != null) {
+                OutlinedButton(
+                    onClick = { parent?.let(onManageTopicDocuments) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("مدیریت اسناد اختصاصی این حوزه اصلی")
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 if (parent == null) "۱۵ حوزه اصلی تخصصی" else "زیرشاخه‌های این حوزه",
                 Modifier.fillMaxWidth(),
