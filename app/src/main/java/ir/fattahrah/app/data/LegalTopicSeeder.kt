@@ -125,3 +125,24 @@ suspend fun seedLegalTopics(database:FattahRahDatabase) {
  mappings.forEach{(title,ids)-> val doc=database.documentDao().findByTitle(title) ?: return@forEach
  database.legalTopicDao().addDocumentTopics(ids.map{DocumentTopicCrossRef(doc.id,it)}) }
 }
+
+/**
+ * Adds curated topic links for one provision. Call only after the provision text
+ * and its legal relevance have been checked against an authoritative source.
+ */
+suspend fun linkProvisionToTopics(
+    database: FattahRahDatabase,
+    documentId: Long,
+    provisionKey: String,
+    topicIds: List<String>
+): Boolean {
+    val validTopicIds = legalTopicSeeds.map { it.id }.toSet()
+    val selectedIds = topicIds.distinct().filter { it in validTopicIds }
+    if (selectedIds.isEmpty()) return false
+
+    val provision = database.legalProvisionDao().findByKey(documentId, provisionKey) ?: return false
+    database.legalTopicDao().addProvisionTopics(
+        selectedIds.map { ProvisionTopicCrossRef(provision.id, it) }
+    )
+    return true
+}
