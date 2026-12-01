@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -156,14 +157,14 @@ private fun FattahRahHome(database: FattahRahDatabase) {
             Card(colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.End) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("F",fontSize=42.sp,fontWeight=FontWeight.Black,color=Color.White)
+                        Image(painter = painterResource(id = R.drawable.fattahrah_mark), contentDescription = "نشان فتاح‌راه؛ حرف F، مسیر جاده و کتاب", modifier = Modifier.size(58.dp))
                         Spacer(Modifier.width(12.dp))
                         Text("فتاح‌راه",fontSize=26.sp,fontWeight=FontWeight.Bold,color=Color.White)
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("مرجع جامع قوانین و مقررات راه، راهداری و حمل‌ونقل جاده‌ای ایران و سایر قوانین و مقررات مرتبط",color=Color.White,textAlign=TextAlign.End,lineHeight=23.sp,fontSize=13.sp)
                     Spacer(Modifier.height(14.dp))
-                    Row { Box(Modifier.size(28.dp,4.dp).background(Green)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Color.White)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Red)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {\n                        Text("سازمان راهداری و حمل‌ونقل جاده‌ای", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp)\n                        Row { Box(Modifier.size(28.dp,4.dp).background(Green)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Color.White)); Spacer(Modifier.width(5.dp)); Box(Modifier.size(28.dp,4.dp).background(Red)) }\n                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
