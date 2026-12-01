@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class],
-    version = 5,
+    entities = [DocumentEntity::class, DocumentFts::class, DocumentVersionEntity::class, UserDocumentEntity::class, LegalTopicEntity::class, DocumentTopicCrossRef::class, LegalProvisionEntity::class],
+    version = 6,
     exportSchema = false
 )
 abstract class FattahRahDatabase : RoomDatabase() {
@@ -17,6 +17,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
     abstract fun documentVersionDao(): DocumentVersionDao
     abstract fun userDocumentDao(): UserDocumentDao
     abstract fun legalTopicDao(): LegalTopicDao
+    abstract fun legalProvisionDao(): LegalProvisionDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -102,6 +103,35 @@ abstract class FattahRahDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS legal_provisions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        documentId INTEGER NOT NULL,
+                        parentId INTEGER,
+                        provisionKey TEXT NOT NULL,
+                        provisionType TEXT NOT NULL,
+                        numberLabel TEXT NOT NULL,
+                        heading TEXT NOT NULL,
+                        bodyText TEXT NOT NULL,
+                        validityStatus TEXT NOT NULL,
+                        effectiveFrom TEXT NOT NULL,
+                        sourceUrl TEXT NOT NULL,
+                        sourceNote TEXT NOT NULL,
+                        sortOrder INTEGER NOT NULL,
+                        checkedAt INTEGER NOT NULL,
+                        FOREIGN KEY(documentId) REFERENCES documents(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(parentId) REFERENCES legal_provisions(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_legal_provisions_documentId ON legal_provisions(documentId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_legal_provisions_parentId ON legal_provisions(parentId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_legal_provisions_validityStatus ON legal_provisions(validityStatus)")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_legal_provisions_documentId_provisionKey ON legal_provisions(documentId, provisionKey)")
+            }
+        }
+
         @Volatile private var INSTANCE: FattahRahDatabase? = null
 
         fun getInstance(context: Context): FattahRahDatabase =
@@ -111,7 +141,7 @@ abstract class FattahRahDatabase : RoomDatabase() {
                     FattahRahDatabase::class.java,
                     "fattahrah_documents.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }
