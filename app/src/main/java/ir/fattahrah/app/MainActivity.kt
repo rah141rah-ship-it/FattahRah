@@ -78,6 +78,7 @@ private fun FattahRahHome(database: FattahRahDatabase) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedDocument by remember { mutableStateOf<DocumentEntity?>(null) }
+    var selectedTopicDocs by remember { mutableStateOf<ir.fattahrah.app.data.LegalTopicEntity?>(null) }
     var results by remember { mutableStateOf<List<DocumentEntity>>(emptyList()) }
     var searchError by remember { mutableStateOf(false) }
     var historyVisible by remember { mutableStateOf(false) }
@@ -178,6 +179,16 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                             webPageUrl = null
                         },
                         onWebViewCreated = { activeWebView = it }
+                    )
+                }
+                selectedTopicDocs != null -> {
+                    val topic = selectedTopicDocs!!
+                    UserDocumentsScreen(
+                        category = "topic:${topic.id}",
+                        displayCategory = topic.title,
+                        database = database,
+                        ownerMode = BuildConfig.OWNER_MODE,
+                        onBack = { selectedTopicDocs = null }
                     )
                 }
                 selectedDocument != null -> {
@@ -346,7 +357,9 @@ private fun FattahRahHome(database: FattahRahDatabase) {
                             selectedDocument = doc
                             selected = null
                             historyVisible = false
-                        }
+                        },
+                        ownerMode = BuildConfig.OWNER_MODE,
+                        onManageTopicDocuments = { topic -> selectedTopicDocs = topic }
                     )
                 }
                 selected == "منابع رسمی" -> {
