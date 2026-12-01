@@ -11,6 +11,7 @@ on:
     branches: [ main ]
     paths:
       - "app/**"
+      - "scripts/**"
       - "gradle/**"
       - "gradlew"
       - "gradlew.bat"
@@ -45,3 +46,20 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  offline-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download transportsafety.ir PDFs
+        run: python3 scripts/download_transportsafety_library.py
+      - name: Package offline PDF library
+        run: |
+          cd build
+          zip -r FattahRah-TransportSafety-Library.zip transport_safety_library
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FattahRah-TransportSafety-Offline-Library
+          path: build/FattahRah-TransportSafety-Library.zip
+          if-no-files-found: error
+          retention-days: 30
