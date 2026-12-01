@@ -44,6 +44,42 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             versionLabel = "پیوند ثانویه؛ پیوست نسخ در انتظار تطبیق رسمی"
         ),
         DocumentEntity(
+            title = "قانون توسعه حمل و نقل عمومی و مدیریت مصرف سوخت",
+            category = "قوانین و مقررات",
+            issuer = "مجلس شورای اسلامی",
+            approvalDate = "1386/09/18",
+            publicationDate = "",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "پایگاه خبری اختبار؛ بازنشر ثانویه با اشاره به اصلاحات بعدی",
+            sourceUrl = "https://www.ekhtebar.ir/قانون-توسعه-حمل-و-نقل-عمومی-و-مدیریت-مصرف/amp/",
+            bodyText = "",
+            versionLabel = "متن ثانویه؛ اصلاحات ۱۳۹۰ و ۱۳۹۶ باید با مرجع رسمی تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "قانون الزام شرکتها و موسسات ترابری جاده‌ای به استفاده از صورت وضعیت مسافری و بارنامه",
+            category = "قوانین و مقررات",
+            issuer = "مجلس شورای اسلامی",
+            approvalDate = "1368/02/31",
+            publicationDate = "1368/04/04",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "ایران کدیفای؛ بازنشر تنقیحی ثانویه",
+            sourceUrl = "https://www.irancodify.com/b/قانون_الزام_شرکتها_و_موسسات_ترابری_جاده_ای_به_استفاده_از_صورت_وضعیت_مسافری_و_بارنامه_مصوب_1368-02-31",
+            bodyText = "",
+            versionLabel = "مواد اصلاحی و منسوخ؛ متن نهایی باید با روزنامه رسمی تطبیق شود"
+        ),
+        DocumentEntity(
+            title = "رأی شماره ۹۵۴۵۶ مورخ ۱۴۰۲/۰۱/۲۰ هیأت تخصصی اداری و امور عمومی دیوان عدالت اداری",
+            category = "آرای قضایی و نظریات حقوقی",
+            issuer = "هیأت تخصصی اداری و امور عمومی دیوان عدالت اداری",
+            approvalDate = "1402/01/20",
+            publicationDate = "",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "پایگاه ثانویه حقوقی؛ نیازمند تطبیق با نسخه رسمی رأی",
+            sourceUrl = "https://hoghogh.ai/case-law/تخصصی-اداری-و-امور-عمومی-موضوع-شکایت-و-خواسته-ابطال-بند-۸-بخشنامه-95456-14020120",
+            bodyText = "",
+            versionLabel = "رأی مرتبط با مرجع رسیدگی به تخلفات بارنامه و صورت‌وضعیت"
+        ),
+        DocumentEntity(
             title = "قانون شهرداری",
             category = "قوانین و مقررات",
             issuer = "کمیسیون مشترک مجلسین",
