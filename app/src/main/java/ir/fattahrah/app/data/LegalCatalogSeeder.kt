@@ -32,6 +32,18 @@ suspend fun seedInitialLegalCatalog(dao: DocumentDao) {
             versionLabel = "پیوند منبع؛ متن محلی در انتظار بررسی"
         ),
         DocumentEntity(
+            title = "قانون فهرست قوانین و احکام نامعتبر در حوزه حمل و نقل",
+            category = "قوانین و مقررات",
+            issuer = "مجلس شورای اسلامی",
+            approvalDate = "1403/06/27",
+            publicationDate = "",
+            status = DocumentStatus.UNVERIFIED,
+            sourceName = "پایگاه خبری اختبار؛ بازنشر ثانویه و نیازمند تطبیق با روزنامه رسمی",
+            sourceUrl = "https://www.ekhtebar.ir/قانون-فهرست-قوانین-و-احکام-نامعتبر-در-5/",
+            bodyText = "",
+            versionLabel = "پیوند ثانویه؛ پیوست نسخ در انتظار تطبیق رسمی"
+        ),
+        DocumentEntity(
             title = "قانون شهرداری",
             category = "قوانین و مقررات",
             issuer = "کمیسیون مشترک مجلسین",
