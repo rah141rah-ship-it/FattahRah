@@ -16,15 +16,22 @@ import java.util.zip.ZipInputStream
  */
 object TransportSafetyLibraryImporter {
     private const val ASSET_ZIP = "transport_safety_library.zip"
+    private const val ASSET_MANIFEST = "transport_safety_library_manifest.json"
     private const val ROOT = "transport_safety_library"
     private const val MAX_TEXT_CHARS = 750_000
 
     suspend fun importIfNeeded(context: Context, database: FattahRahDatabase): ImportSummary {
         val root = File(context.filesDir, ROOT)
         val manifestFile = File(root, "manifest.json")
-        if (!manifestFile.exists()) {
+        val bundledManifest = runCatching {
+            context.assets.open(ASSET_MANIFEST).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrNull()
+        val mustExtract = !manifestFile.exists() ||
+            (bundledManifest != null && runCatching { manifestFile.readText(Charsets.UTF_8) != bundledManifest }.getOrDefault(true))
+        if (mustExtract) {
             val asset = runCatching { context.assets.open(ASSET_ZIP) }.getOrNull()
                 ?: return ImportSummary(0, 0, "بسته کتابخانه آفلاین در این نسخه موجود نیست.")
+            root.deleteRecursively()
             root.mkdirs()
             ZipInputStream(asset).use { zip ->
                 var entry = zip.nextEntry
@@ -76,10 +83,10 @@ object TransportSafetyLibraryImporter {
                     title = pageTitle.ifBlank { fileName.substringBeforeLast(".pdf") }
                 }
                 if (title.isBlank()) title = fileName.substringBeforeLast(".pdf")
-                if (files.length() > 1 && sources != null && sources.length() > 1) title += " — $fileName"
-
                 val sourceUrl = item.optString("source_url")
                 val existing = database.documentDao().findBySourceUrl(sourceUrl)
+                val sameTitle = database.documentDao().findByTitle(title)
+                if (sameTitle != null && sameTitle.sourceUrl != sourceUrl) title += " — $fileName"
                 val docId = if (existing != null) existing.id else {
                     val inserted = database.documentDao().insert(
                         DocumentEntity(
