@@ -171,7 +171,7 @@ fun LegalTaxonomyScreen(
                                         fontSize = 10.sp
                                     )
                                     Text(
-                                        "شناسه سند مادر: ${provision.documentId}",
+                                        "این ماده به یک سند مادر در کتابخانه متصل است.",
                                         color = Color.Gray,
                                         fontSize = 10.sp
                                     )
