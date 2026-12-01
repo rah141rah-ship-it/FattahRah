@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,7 +67,7 @@ fun OfflineTechnicalLibraryScreen(
             Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.End) {
                 Text("اسناد دریافت‌شده از transportsafety.ir", fontWeight = FontWeight.Bold, color = LibraryNavy)
                 Text(
-                    "فایل‌های PDF در حافظه داخلی برنامه نگهداری می‌شوند. متن قابل استخراج نیز به جست‌وجوی آفلاین افزوده می‌شود. نسخه و وضعیت اعتبار هر سند در مشخصات همان سند جداگانه نمایش داده می‌شود.",
+                    "فایل‌های PDF در حافظه داخلی برنامه نگهداری می‌شوند و برای مشاهده بدون اینترنت در دسترس هستند. استخراج متن برای جست‌وجوی کامل، در مرحله جداگانه و کنترل‌شده انجام خواهد شد. نسخه و وضعیت اعتبار هر سند در مشخصات همان سند جداگانه نمایش داده می‌شود.",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                     color = Color.Gray,
