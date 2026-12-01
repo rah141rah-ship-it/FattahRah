@@ -111,6 +111,7 @@ suspend fun seedLegalTopics(database:FattahRahDatabase) {
  database.legalTopicDao().upsertTopics(legalTopicSeeds.map{LegalTopicEntity(it.id,it.title,it.parentId,it.order)})
  val mappings=mapOf(
  "قانون ایمنی راه‌ها و راه‌آهن" to listOf("02.01","03.02","03.03","08.03","12.01"),
+ "قانون اصلاح قانون ایمنی راه‌ها و راه‌آهن" to listOf("02.01","02.02","02.03","03.03","04.01","08.03","12.01"),
  "قانون رسیدگی به تخلفات رانندگی" to listOf("04.01","05.01","10.05","11.03"),
  "قانون حمل و نقل و عبور کالاهای خارجی از قلمرو جمهوری اسلامی ایران" to listOf("09.03","09.07","10.03"),
  "قانون شهرداری" to listOf("01.04","02.05","11.01","11.02","11.04")
