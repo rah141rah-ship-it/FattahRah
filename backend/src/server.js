@@ -5,6 +5,7 @@ import rateLimit from "@fastify/rate-limit";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { draftSchema, versionSchema, reviewSchema, publishSchema } from "./validation.js";
+import { pdfRoutes } from "./pdf-routes.js";
 
 const { Pool } = pg;
 const required = ["DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
@@ -347,6 +348,8 @@ app.post("/api/v1/admin/versions/:id/publish", { preHandler: requireRole("publis
     return reply.code(500).send({ code: "INTERNAL_ERROR", message: "Publish failed", request_id: request.id });
   } finally { client.release(); }
 });
+
+await app.register(pdfRoutes, { pool });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error(error);
