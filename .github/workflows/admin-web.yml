@@ -27,3 +27,12 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Build production container
+        run: >-
+          docker build
+          --build-arg VITE_API_BASE_URL=https://api.example.invalid
+          --build-arg VITE_OIDC_ISSUER=https://identity.example.invalid/realms/fattahrah
+          --build-arg VITE_OIDC_CLIENT_ID=fattahrah-admin
+          --build-arg VITE_OIDC_REDIRECT_URI=https://admin.example.invalid/auth/callback
+          --build-arg VITE_OIDC_LOGOUT_REDIRECT_URI=https://admin.example.invalid/
+          -t fattahrah-admin-web:ci .
