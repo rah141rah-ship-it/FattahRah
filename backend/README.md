@@ -17,12 +17,11 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 
 ## راه‌اندازی
 1. PostgreSQL ایجاد کنید.
-2. فایل migrations/001_initial.sql را اجرا کنید.
-3. فایل‌های migrations/002_document_pdf_assets.sql، migrations/003_pdf_document_consistency.sql و migrations/004_pdf_ocr_queue.sql را به‌ترتیب اجرا کنید.
-4. فایل migrations/003_pdf_document_consistency.sql و سپس migrations/004_pdf_ocr_queue.sql را اجرا کنید.\n5. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.
-6. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
-7. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
-8. npm install و سپس npm start را اجرا کنید.
+2. فایل‌های migrations/001_initial.sql، migrations/002_document_pdf_assets.sql، migrations/003_pdf_document_consistency.sql و migrations/004_pdf_ocr_queue.sql را به‌ترتیب اجرا کنید.
+3. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر نباید مستقیماً از وب‌سرور عمومی قابل دسترسی باشد.
+4. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
+5. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
+6. کانتینر Backend را بسازید و اجرا کنید؛ تصویر شامل Poppler و Tesseract با زبان‌های فارسی و انگلیسی است.
 
 ## API اولیه
 - GET /health
