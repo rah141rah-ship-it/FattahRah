@@ -302,10 +302,10 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     assert.ok(changedDraftJob);
     await pool.query(
       "UPDATE pdf_ocr_jobs SET locked_at=now()-interval '4 minutes' WHERE id=$1",
-      [changedDraftJob.id]
+      [changedDraftJob.job_id]
     );
     const recoveredDraftJob = await claimPdfOcrJob(pool);
-    assert.equal(recoveredDraftJob.id, changedDraftJob.id);
+    assert.equal(recoveredDraftJob.job_id, changedDraftJob.job_id);
     assert.equal(recoveredDraftJob.attempts, 2);
     await pool.query(
       "UPDATE document_versions SET body_text='متن ویرایش‌شده پس از صف' WHERE id=$1",
