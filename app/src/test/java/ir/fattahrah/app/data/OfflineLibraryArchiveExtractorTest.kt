@@ -67,6 +67,39 @@ class OfflineLibraryArchiveExtractorTest {
         assertFalse(outside.exists())
     }
 
+    @Test
+    fun rejectsWindowsParentTraversal() {
+        val archive = zipOf(
+            "transport_safety_library\\\\..\\\\outside.txt" to "not allowed".toByteArray()
+        )
+        val destination = File(temporaryFolder.root, "unsafe-windows")
+        val outside = File(temporaryFolder.root, "outside.txt")
+
+        try {
+            OfflineLibraryArchiveExtractor.extract(ByteArrayInputStream(archive), destination)
+            throw AssertionError("Expected Windows-style traversal to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Invalid library archive path", expected.message)
+        }
+
+        assertFalse(outside.exists())
+    }
+
+    @Test
+    fun rejectsAbsoluteArchivePaths() {
+        val archive = zipOf(
+            "/outside.txt" to "not allowed".toByteArray()
+        )
+        val destination = File(temporaryFolder.root, "unsafe-absolute")
+
+        try {
+            OfflineLibraryArchiveExtractor.extract(ByteArrayInputStream(archive), destination)
+            throw AssertionError("Expected absolute ZIP path to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Invalid library archive path", expected.message)
+        }
+    }
+
     private fun zipOf(vararg entries: Pair<String, ByteArray>): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
