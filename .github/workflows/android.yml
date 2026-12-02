@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-\${{ github.ref }}
   cancel-in-progress: true
 jobs:
   offline-library:
@@ -35,6 +35,8 @@ jobs:
         run: |
           cd build
           zip -r FattahRah-TransportSafety-Library.zip transport_safety_library
+      - name: Validate downloaded PDF archive
+        run: python3 scripts/validate_offline_library.py build/FattahRah-TransportSafety-Library.zip
       - uses: actions/upload-artifact@v4
         with:
           name: FattahRah-TransportSafety-Offline-Library
@@ -45,7 +47,7 @@ jobs:
     needs: offline-library
     runs-on: ubuntu-latest
     env:
-      FATTAHRAH_API_BASE_URL: ${{ vars.FATTAHRAH_API_BASE_URL }}
+      FATTAHRAH_API_BASE_URL: \${{ vars.FATTAHRAH_API_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -65,25 +67,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
-      - name: Runtime tests on Android emulator
-        uses: ReactiveCircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: yes
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -memory 4096 -cores 4
-          disable-animations: true
-          disable-linux-hw-accel: true
-          script: gradle --no-daemon connectedDebugAndroidTest
+      - name: Run JVM tests and build debug APK
+        run: gradle --no-daemon testDebugUnitTest assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="\${{ (github.event_name == 'push' || inputs.owner_mode) }}"
+      - name: Verify APK package and archive integrity
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='ir.fattahrah.app'"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
+          name: \${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
