@@ -63,7 +63,7 @@ function App() {
     const response = await fetch(`${apiBase}${path}`, {
       ...options,
       headers: {
-        "Content-Type": "application/json",
+        ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         Authorization: `Bearer ${user.access_token}`,
         ...(options.headers || {})
       }
@@ -158,6 +158,23 @@ function App() {
 
   async function submitVersion(id) {
     await runAction(() => api(`/api/v1/admin/versions/${id}/submit`, { method: "POST", body: "{}" }), "نسخه برای بازبینی ارسال شد.");
+  }
+
+  async function uploadPdf(documentId, versionId, file) {
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setError("فقط فایل PDF انتخاب کنید.");
+      return;
+    }
+    const form = new FormData();
+    form.append("file", file);
+    await runAction(
+      () => api(`/api/v1/admin/documents/${documentId}/versions/${versionId}/pdf`, {
+        method: "POST",
+        body: form
+      }),
+      "فایل PDF ذخیره و متن قابل استخراج آن به پیش‌نویس افزوده شد. نسخه هنوز منتشر نشده است."
+    );
   }
 
   async function reviewVersion(id, decision) {
@@ -283,7 +300,16 @@ function App() {
             <div className="version-meta"><span>ثبت‌کننده: {v.created_by}</span><span>منبع: {v.source_name}</span>{v.review_reason && <span>دلیل بازبینی: {v.review_reason}</span>}</div>
             <div className="action-row">
               <button className="ghost" onClick={() => showVersion(v.id)}>مشاهده متن نسخه</button>
-              {canEdit && v.review_status === "DRAFT" && <button className="primary" disabled={busy} onClick={() => submitVersion(v.id)}>ارسال برای بازبینی</button>}
+              {canEdit && v.review_status === "DRAFT" && <>
+                <label className="pdf-upload">بارگذاری PDF
+                  <input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event => {
+                    const file = event.target.files?.[0];
+                    uploadPdf(v.document_id, v.id, file);
+                    event.target.value = "";
+                  }} />
+                </label>
+                <button className="primary" disabled={busy} onClick={() => submitVersion(v.id)}>ارسال برای بازبینی</button>
+              </>}
               {canReview && v.review_status === "IN_REVIEW" && <>
                 <input className="reason-input" placeholder="دلیل بازبینی (حداقل ۵ نویسه)" value={reviewReason} onChange={e => setReviewReason(e.target.value)} />
                 <button className="primary" disabled={busy} onClick={() => reviewVersion(v.id,"APPROVED")}>تأیید</button>
