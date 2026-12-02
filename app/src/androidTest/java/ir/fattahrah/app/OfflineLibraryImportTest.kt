@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ir.fattahrah.app.data.FattahRahDatabase
 import ir.fattahrah.app.data.TransportSafetyLibraryImporter
+import ir.fattahrah.app.data.seedLegalTopics
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -24,6 +25,8 @@ class OfflineLibraryImportTest {
         ).build()
 
         try {
+            // The production startup seeds topic rows before linking imported PDFs.
+            seedLegalTopics(database)
             val summary = TransportSafetyLibraryImporter.importIfNeeded(context, database)
             assertTrue(summary.message, !summary.message.startsWith("ورود کتابخانه انجام نشد"))
             assertTrue(summary.message, summary.imported > 0)
