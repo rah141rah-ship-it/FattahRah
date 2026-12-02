@@ -145,6 +145,7 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
   let documentId;
   let versionId;
   let otherDocumentId;
+  let ocrVersionId;
   const app = Fastify();
   app.decorateRequest("principal", null);
   app.addHook("preHandler", async request => {
@@ -203,6 +204,38 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     assert.equal(hiddenDraftPdf.statusCode, 404, "draft PDFs must not be publicly accessible");
     assert.deepEqual(await readFile(path.join(storage, persisted.rows[0].storage_key)), pdf);
 
+
+    const ocrVersion = await pool.query(
+      `INSERT INTO document_versions(document_id,version_number,body_text,source_name,source_url,created_by)
+       VALUES($1,2,'متن دستی پیش از OCR','CI','https://example.test/ci',$2) RETURNING id`,
+      [documentId, `route-ci-${marker}`]
+    );
+    ocrVersionId = ocrVersion.rows[0].id;
+    const scannedPdf = makeTextPdf("");
+    const scannedMultipart = multipartPdf(scannedPdf);
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/admin/documents/${documentId}/versions/${ocrVersionId}/pdf`,
+      headers: { "content-type": scannedMultipart.contentType },
+      payload: scannedMultipart.payload
+    });
+    assert.equal(queued.statusCode, 201, queued.body);
+    assert.equal(queued.json().ocr_status, "PENDING");
+    assert.equal(queued.json().extracted_text_length, 0);
+    const queuedState = await pool.query(
+      `SELECT a.ocr_status,a.extracted_text_length,v.body_text,j.status,j.base_body_text
+         FROM document_pdf_assets a
+         JOIN document_versions v ON v.id=a.version_id
+         JOIN pdf_ocr_jobs j ON j.asset_id=a.id
+        WHERE a.version_id=$1`,
+      [ocrVersionId]
+    );
+    assert.equal(queuedState.rowCount, 1);
+    assert.equal(queuedState.rows[0].ocr_status, "PENDING");
+    assert.equal(queuedState.rows[0].status, "PENDING");
+    assert.equal(queuedState.rows[0].body_text, "متن دستی پیش از OCR");
+    assert.equal(queuedState.rows[0].base_body_text, "متن دستی پیش از OCR");
+
     const other = await pool.query(
       `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
        VALUES($1,'آزمون','مرجع CI','CI','https://example.test/ci',$2) RETURNING id`,
@@ -221,9 +254,9 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
   } finally {
     await app.close();
     if (documentId) {
-      await pool.query("DELETE FROM document_pdf_assets WHERE document_id=$1", [documentId]).catch(() => {});
       await pool.query("UPDATE documents SET current_version_id=NULL WHERE id=$1", [documentId]).catch(() => {});
       await pool.query("DELETE FROM document_versions WHERE document_id=$1", [documentId]).catch(() => {});
+      await pool.query("DELETE FROM document_pdf_assets WHERE document_id=$1", [documentId]).catch(() => {});
       await pool.query("DELETE FROM documents WHERE id=$1", [documentId]).catch(() => {});
     }
     if (otherDocumentId) await pool.query("DELETE FROM documents WHERE id=$1", [otherDocumentId]).catch(() => {});
