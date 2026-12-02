@@ -161,8 +161,8 @@ function App() {
   }
 
   async function watchOcr(assetId) {
-    for (let attempt = 0; attempt < 60; attempt += 1) {
-      await new Promise(resolve => setTimeout(resolve, 3000));
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
       try {
         const status = await api(`/api/v1/admin/pdf-assets/${assetId}/ocr-status`);
         if (status.ocr_status === "COMPLETED") {
@@ -333,6 +333,11 @@ function App() {
               <span className={`status status-${v.review_status}`}>{labels[v.review_status] || v.review_status}</span>
             </div>
             <div className="version-meta"><span>ثبت‌کننده: {v.created_by}</span><span>منبع: {v.source_name}</span>{v.review_reason && <span>دلیل بازبینی: {v.review_reason}</span>}</div>
+            {v.ocr_status && <div className="version-meta">
+              <span>وضعیت OCR: {({ PENDING: "در صف پردازش", PROCESSING: "در حال استخراج متن", COMPLETED: "تکمیل‌شده", FAILED: "ناموفق", NOT_REQUIRED: "نیازی نبوده" })[v.ocr_status] || v.ocr_status}</span>
+              {v.ocr_status === "FAILED" && v.ocr_error && <span>علت: {v.ocr_error}</span>}
+              {canEdit && v.pdf_asset_id && ["PENDING","PROCESSING"].includes(v.ocr_status) && <button className="ghost" onClick={() => watchOcr(v.pdf_asset_id)}>پیگیری OCR</button>}
+            </div>}
             <div className="action-row">
               <button className="ghost" onClick={() => showVersion(v.id)}>مشاهده متن نسخه</button>
               {canEdit && v.review_status === "DRAFT" && <>
