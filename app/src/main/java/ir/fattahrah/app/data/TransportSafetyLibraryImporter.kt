@@ -3,9 +3,7 @@ package ir.fattahrah.app.data
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.zip.ZipInputStream
 
 /**
  * Copies the bundled transportsafety.ir PDFs to private storage and registers
@@ -36,39 +34,7 @@ object TransportSafetyLibraryImporter {
             val asset = context.assets.open(ASSET_ZIP)
             root.deleteRecursively()
             check(root.mkdirs() || root.isDirectory) { "فضای ذخیره‌سازی در دسترس نیست" }
-            ZipInputStream(asset).use { zip ->
-                val rootPath = root.canonicalPath
-                var entry = zip.nextEntry
-                while (entry != null) {
-                    // ZIPs created by different tools may include the root directory
-                    // entry with or without a trailing slash. It is not a file to extract.
-                    val archiveName = entry.name.replace('\\', '/')
-                    require(!archiveName.startsWith("/") && !archiveName.split('/').contains("..")) {
-                        "Invalid library archive path"
-                    }
-                    val relativeName = when {
-                        archiveName == "transport_safety_library" ||
-                            archiveName == "transport_safety_library/" -> ""
-                        archiveName.startsWith("transport_safety_library/") ->
-                            archiveName.removePrefix("transport_safety_library/")
-                        else -> archiveName
-                    }
-                    if (relativeName.isNotBlank() && relativeName != ".") {
-                        val out = File(root, relativeName).canonicalFile
-                        require(out.path.startsWith(rootPath + File.separator)) {
-                            "Invalid library archive path"
-                        }
-                        if (entry.isDirectory) {
-                            out.mkdirs()
-                        } else {
-                            out.parentFile?.mkdirs()
-                            FileOutputStream(out).use { output -> zip.copyTo(output) }
-                        }
-                    }
-                    zip.closeEntry()
-                    entry = zip.nextEntry
-                }
-            }
+            OfflineLibraryArchiveExtractor.extract(asset, root)
         }
 
         check(manifestFile.exists()) { "فهرست بسته PDF پیدا نشد" }
