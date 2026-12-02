@@ -206,8 +206,10 @@ private fun FattahRahHome(database: FattahRahDatabase) {
             }
             runStartupStage("کتابخانه PDF") {
                 val summary = TransportSafetyLibraryImporter.importIfNeeded(context, database)
-                if (summary.message.startsWith("ورود کتابخانه انجام نشد")) {
-                    error(summary.message)
+                if (summary.message.startsWith("ورود کتابخانه انجام نشد") ||
+                    summary.failed > 0 || summary.imported == 0
+                ) {
+                    error("کتابخانه PDF به‌طور کامل وارد نشد: ${summary.message}")
                 }
             }
             failures.joinToString("\n")
