@@ -50,13 +50,7 @@ export async function extractPdfText(buffer) {
       page.cleanup();
     }
     const text = pages.join("\n\n").trim();
-    if (text.length < 20) {
-      throw Object.assign(
-        new Error("از این PDF متن قابل استخراج به دست نیامد؛ احتمالاً فایل اسکن‌شده است و باید در مرحله OCR پردازش شود."),
-        { statusCode: 422, code: "OCR_REQUIRED" }
-      );
-    }
-    return { text, pageCount: pdf.numPages };
+    return { text, pageCount: pdf.numPages, needsOcr: text.length < 20 };
   } finally {
     await pdf.destroy();
   }
@@ -169,18 +163,25 @@ export async function pdfRoutes(app, { pool }) {
 
       const asset = await client.query(
         `INSERT INTO document_pdf_assets
-           (document_id,version_id,original_name,storage_key,sha256,byte_size,page_count,extracted_text_length)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+           (document_id,version_id,original_name,storage_key,sha256,byte_size,page_count,extracted_text_length,ocr_status)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
          RETURNING id`,
-        [documentId,versionId,safeOriginalName(part.filename),storageKey,sha256,buffer.length,extracted.pageCount,extracted.text.length]
+        [documentId,versionId,safeOriginalName(part.filename),storageKey,sha256,buffer.length,extracted.pageCount,extracted.text.length,extracted.needsOcr ? "PENDING" : "NOT_REQUIRED"]
       );
-      await client.query(
-        "UPDATE document_versions SET body_text=$2 WHERE id=$1 AND review_status='DRAFT'",
-        [versionId,extracted.text]
-      );
+      if (extracted.needsOcr) {
+        await client.query(
+          "INSERT INTO pdf_ocr_jobs(asset_id,base_body_text) SELECT $1,body_text FROM document_versions WHERE id=$2",
+          [asset.rows[0].id, versionId]
+        );
+      } else {
+        await client.query(
+          "UPDATE document_versions SET body_text=$2 WHERE id=$1 AND review_status='DRAFT'",
+          [versionId,extracted.text]
+        );
+      }
       await client.query(
         "INSERT INTO audit_events(actor_id,action,entity_type,entity_id,reason) VALUES($1,$2,$3,$4,$5)",
-        [request.principal.subject,"PDF_UPLOADED","document_pdf_asset",asset.rows[0].id,`sha256:${sha256}; pages:${extracted.pageCount}`]
+        [request.principal.subject,"PDF_UPLOADED","document_pdf_asset",asset.rows[0].id,`sha256:${sha256}; pages:${extracted.pageCount}; ocr:${extracted.needsOcr ? "PENDING" : "NOT_REQUIRED"}`]
       );
       await client.query("COMMIT");
       return reply.code(201).send({
@@ -191,6 +192,7 @@ export async function pdfRoutes(app, { pool }) {
         byte_size: buffer.length,
         page_count: extracted.pageCount,
         extracted_text_length: extracted.text.length,
+        ocr_status: extracted.needsOcr ? "PENDING" : "NOT_REQUIRED",
         workflow_status: "DRAFT"
       });
     } catch (error) {
@@ -201,6 +203,42 @@ export async function pdfRoutes(app, { pool }) {
     } finally {
       client.release();
     }
+  });
+
+
+  app.get("/api/v1/admin/pdf-assets/:assetId/ocr-status", async (request, reply) => {
+    if (!canEdit(request)) {
+      return reply.code(request.principal ? 403 : 401).send({
+        code: request.principal ? "FORBIDDEN" : "UNAUTHENTICATED",
+        message: "Editor role required"
+      });
+    }
+    const assetId = Number(request.params.assetId);
+    if (!Number.isSafeInteger(assetId) || assetId < 1) {
+      return reply.code(400).send({ code: "INVALID_ID", message: "Invalid PDF asset id" });
+    }
+    const result = await pool.query(
+      `SELECT a.id,a.ocr_status,a.ocr_error,a.ocr_completed_at,a.page_count,a.extracted_text_length,
+              v.review_status,v.created_by
+         FROM document_pdf_assets a
+         JOIN document_versions v ON v.id=a.version_id
+        WHERE a.id=$1`,
+      [assetId]
+    );
+    if (!result.rowCount) return reply.code(404).send({ code: "PDF_NOT_FOUND", message: "PDF asset not found" });
+    const asset = result.rows[0];
+    if (asset.created_by !== request.principal.subject && !request.principal.roles.includes("admin")) {
+      return reply.code(403).send({ code: "FORBIDDEN", message: "Only the draft owner can inspect OCR status" });
+    }
+    return {
+      asset_id: asset.id,
+      ocr_status: asset.ocr_status,
+      ocr_error: asset.ocr_error,
+      ocr_completed_at: asset.ocr_completed_at,
+      page_count: asset.page_count,
+      extracted_text_length: asset.extracted_text_length,
+      workflow_status: asset.review_status
+    };
   });
 
   app.get("/api/v1/documents/:id/pdf", async (request, reply) => {
