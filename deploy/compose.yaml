@@ -1,0 +1,123 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL}
+      OIDC_ROLES_CLAIM: ${OIDC_ROLES_CLAIM}
+      WEB_ALLOWED_ORIGINS: https://${PUBLIC_DOMAIN},https://${ADMIN_DOMAIN}
+      PGSSL: disable
+      PDF_STORAGE_DIR: /var/lib/fattahrah/pdfs
+      PORT: 8080
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - pdf_data:/var/lib/fattahrah/pdfs
+    expose:
+      - "8080"
+    networks:
+      - backend
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 128
+
+  public-web:
+    build:
+      context: ../public-web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: https://${API_DOMAIN}
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - edge
+    depends_on:
+      - api
+
+  admin-web:
+    build:
+      context: ../admin-web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: https://${API_DOMAIN}
+        VITE_OIDC_ISSUER: ${OIDC_ISSUER}
+        VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+        VITE_OIDC_REDIRECT_URI: https://${ADMIN_DOMAIN}/auth/callback
+        VITE_OIDC_LOGOUT_REDIRECT_URI: https://${ADMIN_DOMAIN}/
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - edge
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    depends_on:
+      - public-web
+      - admin-web
+      - api
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  backend:
+  edge:
+
+volumes:
+  postgres_data:
+  pdf_data:
+  caddy_data:
+  caddy_config:
