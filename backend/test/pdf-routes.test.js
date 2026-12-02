@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { pdfRoutes } from "../src/pdf-routes.js";
-import { claimPdfOcrJob, completePdfOcrJob } from "../src/pdf-ocr-worker.js";
+import { claimPdfOcrJob, completePdfOcrJob, failPdfOcrJob } from "../src/pdf-ocr-worker.js";
 
 function makeTextPdf(text) {
   const stream = `BT /F1 12 Tf 20 80 Td (${text}) Tj ET`;
@@ -147,6 +147,7 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
   let versionId;
   let otherDocumentId;
   let ocrVersionId;
+  let editedOcrVersionId;
   const app = Fastify();
   app.decorateRequest("principal", null);
   app.addHook("preHandler", async request => {
@@ -283,6 +284,45 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     });
     assert.equal(completedStatus.statusCode, 200);
     assert.equal(completedStatus.json().ocr_status, "COMPLETED");
+
+    const editedOcrVersion = await pool.query(
+      `INSERT INTO document_versions(document_id,version_number,body_text,source_name,source_url,created_by)
+       VALUES($1,3,'متن اولیه نسخه سوم','CI','https://example.test/ci',$2) RETURNING id`,
+      [documentId, `route-ci-${marker}`]
+    );
+    editedOcrVersionId = editedOcrVersion.rows[0].id;
+    const queuedAgain = await app.inject({
+      method: "POST",
+      url: `/api/v1/admin/documents/${documentId}/versions/${editedOcrVersionId}/pdf`,
+      headers: { "content-type": scannedMultipart.contentType },
+      payload: scannedMultipart.payload
+    });
+    assert.equal(queuedAgain.statusCode, 201, queuedAgain.body);
+    const changedDraftJob = await claimPdfOcrJob(pool);
+    assert.ok(changedDraftJob);
+    await pool.query(
+      "UPDATE document_versions SET body_text='متن ویرایش‌شده پس از صف' WHERE id=$1",
+      [editedOcrVersionId]
+    );
+    await assert.rejects(
+      completePdfOcrJob(pool, changedDraftJob, "[صفحه 1] متن OCR نباید جایگزین شود"),
+      error => error.code === "OCR_DRAFT_CHANGED"
+    );
+    await failPdfOcrJob(pool, changedDraftJob, Object.assign(
+      new Error("پیش‌نویس هنگام OCR ویرایش شد"),
+      { permanent: true }
+    ));
+    const preservedDraft = await pool.query(
+      `SELECT a.ocr_status,j.status,v.body_text
+         FROM document_pdf_assets a
+         JOIN pdf_ocr_jobs j ON j.asset_id=a.id
+         JOIN document_versions v ON v.id=a.version_id
+        WHERE a.version_id=$1`,
+      [editedOcrVersionId]
+    );
+    assert.equal(preservedDraft.rows[0].ocr_status, "FAILED");
+    assert.equal(preservedDraft.rows[0].status, "FAILED");
+    assert.equal(preservedDraft.rows[0].body_text, "متن ویرایش‌شده پس از صف");
 
     const other = await pool.query(
       `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
