@@ -38,3 +38,12 @@ jobs:
         run: cp .env.example .env
       - name: Validate Docker Compose configuration
         run: docker compose config --quiet
+      - name: Validate Caddy reverse proxy configuration
+        run: >-
+          docker run --rm
+          -e PUBLIC_DOMAIN
+          -e ADMIN_DOMAIN
+          -e API_DOMAIN
+          -e ACME_EMAIL
+          -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2 caddy validate --config /etc/caddy/Caddyfile
