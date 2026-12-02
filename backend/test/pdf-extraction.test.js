@@ -33,11 +33,11 @@ test("extracts searchable text and page count from a real PDF byte buffer", asyn
   assert.match(result.text, /صفحه 1/);
 });
 
-test("rejects image-only or textless PDFs so they can be routed to OCR", async () => {
-  await assert.rejects(
-    () => extractPdfText(makeTextPdf("")),
-    error => error.code === "OCR_REQUIRED" && error.statusCode === 422
-  );
+test("marks image-only or textless PDFs for asynchronous OCR", async () => {
+  const result = await extractPdfText(makeTextPdf(""));
+  assert.equal(result.pageCount, 1);
+  assert.equal(result.text, "");
+  assert.equal(result.needsOcr, true);
 });
 
 test("rejects malformed PDF data", async () => {
