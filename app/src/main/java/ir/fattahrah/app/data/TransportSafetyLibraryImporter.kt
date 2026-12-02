@@ -37,18 +37,33 @@ object TransportSafetyLibraryImporter {
             root.deleteRecursively()
             check(root.mkdirs() || root.isDirectory) { "فضای ذخیره‌سازی در دسترس نیست" }
             ZipInputStream(asset).use { zip ->
+                val rootPath = root.canonicalPath
                 var entry = zip.nextEntry
                 while (entry != null) {
-                    val relativeName = entry.name.removePrefix("transport_safety_library/")
-                    val out = File(root, relativeName).canonicalFile
-                    require(out.path.startsWith(root.canonicalPath + File.separator) || out == root) {
+                    // ZIPs created by different tools may include the root directory
+                    // entry with or without a trailing slash. It is not a file to extract.
+                    val archiveName = entry.name.replace('\\\\', '/')
+                    require(!archiveName.startsWith("/") && !archiveName.split('/').contains("..")) {
                         "Invalid library archive path"
                     }
-                    if (entry.isDirectory) {
-                        out.mkdirs()
-                    } else {
-                        out.parentFile?.mkdirs()
-                        FileOutputStream(out).use { output -> zip.copyTo(output) }
+                    val relativeName = when {
+                        archiveName == "transport_safety_library" ||
+                            archiveName == "transport_safety_library/" -> ""
+                        archiveName.startsWith("transport_safety_library/") ->
+                            archiveName.removePrefix("transport_safety_library/")
+                        else -> archiveName
+                    }
+                    if (relativeName.isNotBlank() && relativeName != ".") {
+                        val out = File(root, relativeName).canonicalFile
+                        require(out.path.startsWith(rootPath + File.separator)) {
+                            "Invalid library archive path"
+                        }
+                        if (entry.isDirectory) {
+                            out.mkdirs()
+                        } else {
+                            out.parentFile?.mkdirs()
+                            FileOutputStream(out).use { output -> zip.copyTo(output) }
+                        }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
