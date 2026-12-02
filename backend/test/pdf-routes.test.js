@@ -301,14 +301,21 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     const changedDraftJob = await claimPdfOcrJob(pool);
     assert.ok(changedDraftJob);
     await pool.query(
+      "UPDATE pdf_ocr_jobs SET locked_at=now()-interval '4 minutes' WHERE id=$1",
+      [changedDraftJob.id]
+    );
+    const recoveredDraftJob = await claimPdfOcrJob(pool);
+    assert.equal(recoveredDraftJob.id, changedDraftJob.id);
+    assert.equal(recoveredDraftJob.attempts, 2);
+    await pool.query(
       "UPDATE document_versions SET body_text='متن ویرایش‌شده پس از صف' WHERE id=$1",
       [editedOcrVersionId]
     );
     await assert.rejects(
-      completePdfOcrJob(pool, changedDraftJob, "[صفحه 1] متن OCR نباید جایگزین شود"),
+      completePdfOcrJob(pool, recoveredDraftJob, "[صفحه 1] متن OCR نباید جایگزین شود"),
       error => error.code === "OCR_DRAFT_CHANGED"
     );
-    await failPdfOcrJob(pool, changedDraftJob, Object.assign(
+    await failPdfOcrJob(pool, recoveredDraftJob, Object.assign(
       new Error("پیش‌نویس هنگام OCR ویرایش شد"),
       { permanent: true }
     ));
