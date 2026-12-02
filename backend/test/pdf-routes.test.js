@@ -236,6 +236,13 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     assert.equal(queuedState.rows[0].status, "PENDING");
     assert.equal(queuedState.rows[0].body_text, "متن دستی پیش از OCR");
 
+    const pendingStatus = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/pdf-assets/${queued.json().asset_id}/ocr-status`
+    });
+    assert.equal(pendingStatus.statusCode, 200);
+    assert.equal(pendingStatus.json().ocr_status, "PENDING");
+
     assert.equal(queuedState.rows[0].base_body_text, "متن دستی پیش از OCR");
     const claimedJob = await claimPdfOcrJob(pool);
     assert.ok(claimedJob);
@@ -255,6 +262,12 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     assert.equal(completedState.rows[0].status, "COMPLETED");
     assert.equal(completedState.rows[0].body_text, recognizedText);
     assert.equal(completedState.rows[0].extracted_text_length, recognizedText.length);
+    const completedStatus = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/pdf-assets/${queued.json().asset_id}/ocr-status`
+    });
+    assert.equal(completedStatus.statusCode, 200);
+    assert.equal(completedStatus.json().ocr_status, "COMPLETED");
 
     const other = await pool.query(
       `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
