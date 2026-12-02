@@ -179,11 +179,11 @@ app.get("/api/v1/admin/versions", { preHandler: requireAnyRole("editor","reviewe
     `SELECT v.id,v.document_id,d.title AS document_title,v.version_number,v.change_summary,
             v.effective_from,v.review_status,v.created_by,v.reviewed_by,v.review_reason,
             v.source_name,v.source_url,v.created_at,v.published_at,
-            pdf.pdf_asset_id,pdf.ocr_status,pdf.ocr_error
+            pdf.pdf_asset_id,pdf.ocr_status,pdf.ocr_error,pdf.pdf_created_by
        FROM document_versions v
        JOIN documents d ON d.id=v.document_id
        LEFT JOIN LATERAL (
-         SELECT a.id AS pdf_asset_id,a.ocr_status,a.ocr_error
+         SELECT a.id AS pdf_asset_id,a.ocr_status,a.ocr_error,v.created_by AS pdf_created_by
            FROM document_pdf_assets a
           WHERE a.version_id=v.id
           ORDER BY a.created_at DESC LIMIT 1
