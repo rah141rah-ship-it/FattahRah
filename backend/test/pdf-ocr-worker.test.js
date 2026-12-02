@@ -64,3 +64,24 @@ test("OCR worker renders a PDF page and recognizes its text", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("OCR worker recognizes Persian text from a scanned PDF page", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "fattahrah-persian-ocr-test-"));
+  const filePath = path.join(directory, "persian-scan.pdf");
+  const script = [
+    "from PIL import Image, ImageDraw, ImageFont",
+    "import sys",
+    "font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 96)",
+    "image = Image.new('RGB', (1400, 300), 'white')",
+    "draw = ImageDraw.Draw(image)",
+    "draw.text((1300, 90), 'قانون', font=font, fill='black', direction='rtl', language='fa', anchor='ra')",
+    "image.save(sys.argv[1], 'PDF', resolution=200)"
+  ].join("\\n");
+  try {
+    await runCommand("python3", ["-c", script, filePath]);
+    const text = await recognizePdf({ filePath, pageCount: 1, tempRoot: directory });
+    assert.match(text, /قانون/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
