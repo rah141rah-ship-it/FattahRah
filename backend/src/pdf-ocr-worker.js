@@ -127,7 +127,7 @@ export async function claimPdfOcrJob(pool) {
          JOIN document_pdf_assets a ON a.id=j.asset_id
          JOIN document_versions v ON v.id=a.version_id
         WHERE ((j.status='PENDING' AND j.available_at<=now())
-           OR (j.status='PROCESSING' AND j.locked_at < now()-interval '15 minutes'))
+           OR (j.status='PROCESSING' AND j.locked_at < now()-interval '3 minutes'))
           AND j.attempts < 3
         ORDER BY j.available_at,j.created_at
         LIMIT 1
@@ -253,7 +253,7 @@ async function reapExhaustedJobs(pool) {
        UPDATE pdf_ocr_jobs
           SET status='FAILED',locked_at=NULL,last_error='Worker lease expired after maximum attempts',updated_at=now()
         WHERE status='PROCESSING' AND attempts>=3
-          AND locked_at < now()-interval '15 minutes'
+          AND locked_at < now()-interval '3 minutes'
         RETURNING asset_id
      )
      UPDATE document_pdf_assets a
@@ -289,7 +289,7 @@ export function startPdfOcrWorker(pool, logger = console) {
             "UPDATE pdf_ocr_jobs SET locked_at=now(),updated_at=now() WHERE id=$1 AND status='PROCESSING' AND attempts=$2",
             [job.job_id, job.attempts]
           ).catch(error => logger.error?.({ err: error, jobId: job.job_id }, "OCR lease heartbeat failed"));
-        }, 60_000);
+        }, 30_000);
         heartbeat.unref?.();
         try {
           const text = await recognizePdf({ filePath, pageCount: Number(job.page_count) });
