@@ -60,3 +60,27 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - فایل اصلی فقط از endpoint عمومی سند منتشرشده قابل دریافت است؛ فایل‌های پیش‌نویس مستقیم در دسترس عموم نیستند.
 - در استقرار عملیاتی، PDF_STORAGE_DIR باید روی فضای پایدار، با مجوز محدود، backup و quota ذخیره‌سازی قرار گیرد. چند replica باید به storage مشترک امن یا object storage سازگار متصل شوند.
 - آزمون CI، parser و استخراج PDF نمونه را بررسی می‌کند. مسیر آپلود/دانلود نیز در CI با PostgreSQL واقعی آزمایش می‌شود؛ آزمون استقرار روی میزبان عملیاتی و آزمون بار/امنیت مستقل همچنان لازم است.
+
+
+## ساخت کانتینر عملیاتی
+
+فایل `Dockerfile` تصویر Backend را بر پایه Node.js 22 می‌سازد. در مسیر `backend/`:
+
+```bash
+docker build -t fattahrah-api:latest .
+```
+
+پس از تنظیم فایل محیطی خارج از مخزن و ایجاد volume پایدار برای PDFها:
+
+```bash
+docker run -d --name fattahrah-api \
+  --restart unless-stopped \
+  --env-file /secure/path/fattahrah.env \
+  -p 8080:8080 \
+  -v fattahrah-pdfs:/var/lib/fattahrah/pdfs \
+  fattahrah-api:latest
+```
+
+مهاجرت‌های SQL باید پیش از راه‌اندازی نسخه جدید و با کاربر دیتابیس دارای مجوز DDL اجرا شوند؛ برنامه در زمان startup به‌صورت خودکار schema را تغییر نمی‌دهد. برای محیط عملیاتی، پورت API را پشت reverse proxy با TLS قرار دهید، دسترسی مستقیم عمومی به volume PDF را مسدود کنید، backup منظم PostgreSQL و فایل‌ها را جداگانه برقرار کنید و اسرار OIDC/DB را فقط در secret manager نگه دارید.
+
+این Dockerfile و build آن در CI بررسی می‌شوند؛ این کار به معنی استقرار روی میزبان عمومی یا تنظیم واقعی DNS، TLS، OIDC و پایگاه داده نیست.
