@@ -336,6 +336,7 @@ function App() {
             {v.ocr_status && <div className="version-meta">
               <span>وضعیت OCR: {({ PENDING: "در صف پردازش", PROCESSING: "در حال استخراج متن", COMPLETED: "تکمیل‌شده", FAILED: "ناموفق", NOT_REQUIRED: "نیازی نبوده" })[v.ocr_status] || v.ocr_status}</span>
               {v.ocr_status === "FAILED" && v.ocr_error && <span>علت: {v.ocr_error}</span>}
+              {v.ocr_status === "COMPLETED" && <span className="ocr-caution">متن OCR خودکار است؛ پیش از تأیید حقوقی، آن را با PDF اصلی تطبیق دهید.</span>}
               {canEdit && v.pdf_asset_id && (roles.includes("admin") || v.pdf_created_by === session?.subject) && ["PENDING","PROCESSING"].includes(v.ocr_status) && <button className="ghost" onClick={() => watchOcr(v.pdf_asset_id)}>پیگیری OCR</button>}
             </div>}
             <div className="action-row">
