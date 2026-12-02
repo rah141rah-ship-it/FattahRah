@@ -18,11 +18,11 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 ## راه‌اندازی
 1. PostgreSQL ایجاد کنید.
 2. فایل migrations/001_initial.sql را اجرا کنید.
-3. فایل migrations/002_document_pdf_assets.sql را نیز اجرا کنید.
-4. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.
-5. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
-6. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
-7. npm install و سپس npm start را اجرا کنید.
+3. فایل‌های migrations/002_document_pdf_assets.sql، migrations/003_pdf_document_consistency.sql و migrations/004_pdf_ocr_queue.sql را به‌ترتیب اجرا کنید.
+4. فایل migrations/003_pdf_document_consistency.sql و سپس migrations/004_pdf_ocr_queue.sql را اجرا کنید.\n5. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.
+6. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
+7. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
+8. npm install و سپس npm start را اجرا کنید.
 
 ## API اولیه
 - GET /health
@@ -37,7 +37,7 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - GET /api/v1/admin/versions?status=... (editor/reviewer/publisher)
 - GET /api/v1/admin/versions/:id (editor/reviewer/publisher)
 - POST /api/v1/admin/documents (editor)
-- POST /api/v1/admin/documents/:documentId/versions/:versionId/pdf (editor؛ multipart field=file؛ فقط برای پیش‌نویس خود ثبت‌کننده)
+- POST /api/v1/admin/documents/:documentId/versions/:versionId/pdf (editor؛ multipart field=file؛ فقط برای پیش‌نویس خود ثبت‌کننده)\n- GET /api/v1/admin/pdf-assets/:assetId/ocr-status (editor؛ وضعیت OCR فایل پیش‌نویس خود)
 - POST /api/v1/admin/documents/:id/versions (editor)
 - POST /api/v1/admin/versions/:id/submit (editor)
 - POST /api/v1/admin/versions/:id/review (reviewer)
@@ -56,7 +56,7 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - نوع فایل و امضای PDF بررسی می‌شود؛ نام فایل به‌عنوان مسیر ذخیره‌سازی استفاده نمی‌شود و فایل با UUID ذخیره می‌شود.
 - SHA-256 ثبت می‌شود و بارگذاری دوباره همان فایل برای همان نسخه به‌عنوان تکراری شناسایی می‌شود.
 - استخراج متن با PDF.js انجام می‌شود. متن استخراج‌شده جایگزین body_text پیش‌نویس می‌شود؛ فایل اصلی نیز جداگانه حفظ می‌شود.
-- اگر PDF متن قابل استخراج نداشته باشد (مانند بسیاری از PDFهای اسکن‌شده)، API پاسخ OCR_REQUIRED می‌دهد و آن را به‌عنوان متن خالی یا سند آماده انتشار ثبت نمی‌کند. OCR فارسی هنوز در این نسخه پیاده‌سازی نشده است.
+- اگر PDF متن قابل استخراج نداشته باشد، فایل با وضعیت OCR_PENDING ذخیره و در صف پردازش قرار می‌گیرد. Worker از Poppler برای رندر صفحه و Tesseract با زبان‌های فارسی و انگلیسی برای OCR استفاده می‌کند. OCR حداکثر ۱۰۰ صفحه برای هر فایل، یک کار هم‌زمان، سقف خروجی ۲ میلیون نویسه و timeout محدود برای هر صفحه دارد. متن فقط وقتی در پیش‌نویس قرار می‌گیرد که پیش‌نویس در زمان پایان OCR تغییر نکرده باشد.
 - فایل اصلی فقط از endpoint عمومی سند منتشرشده قابل دریافت است؛ فایل‌های پیش‌نویس مستقیم در دسترس عموم نیستند.
 - در استقرار عملیاتی، PDF_STORAGE_DIR باید روی فضای پایدار، با مجوز محدود، backup و quota ذخیره‌سازی قرار گیرد. چند replica باید به storage مشترک امن یا object storage سازگار متصل شوند.
 - آزمون CI، parser و استخراج PDF نمونه را بررسی می‌کند. مسیر آپلود/دانلود نیز در CI با PostgreSQL واقعی آزمایش می‌شود؛ آزمون استقرار روی میزبان عملیاتی و آزمون بار/امنیت مستقل همچنان لازم است.
