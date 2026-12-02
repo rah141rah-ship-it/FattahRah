@@ -42,7 +42,7 @@ object TransportSafetyLibraryImporter {
                 while (entry != null) {
                     // ZIPs created by different tools may include the root directory
                     // entry with or without a trailing slash. It is not a file to extract.
-                    val archiveName = entry.name.replace('\\\\', '/')
+                    val archiveName = entry.name.replace('\\', '/')
                     require(!archiveName.startsWith("/") && !archiveName.split('/').contains("..")) {
                         "Invalid library archive path"
                     }
