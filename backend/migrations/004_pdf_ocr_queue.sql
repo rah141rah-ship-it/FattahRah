@@ -15,6 +15,7 @@ ALTER TABLE document_pdf_assets
 CREATE TABLE IF NOT EXISTS pdf_ocr_jobs (
   id BIGSERIAL PRIMARY KEY,
   asset_id BIGINT NOT NULL UNIQUE REFERENCES document_pdf_assets(id) ON DELETE CASCADE,
+  base_body_text TEXT NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
     CHECK (status IN ('PENDING','PROCESSING','COMPLETED','FAILED')),
   attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0 AND attempts <= 3),
