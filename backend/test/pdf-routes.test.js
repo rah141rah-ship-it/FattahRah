@@ -187,7 +187,7 @@ test("PDF upload route integrates with real PostgreSQL and enforces document-ver
     );
     assert.equal(persisted.rowCount, 1);
     assert.ok(persisted.rows[0].body_text.includes("FattahRah Real PostgreSQL PDF Route"));
-    assert.equal(persisted.rows[0].byte_size, pdf.length);
+    assert.equal(Number(persisted.rows[0].byte_size), pdf.length);
 
     const duplicate = await app.inject({
       method: "POST",
