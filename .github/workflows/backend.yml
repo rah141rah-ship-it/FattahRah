@@ -37,7 +37,7 @@ jobs:
       - name: Apply database migrations
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d fattahrah_test -v ON_ERROR_STOP=1 -f migrations/001_initial.sql -f migrations/002_document_pdf_assets.sql -f migrations/003_pdf_document_consistency.sql
+        run: psql -h localhost -U postgres -d fattahrah_test -v ON_ERROR_STOP=1 -f migrations/001_initial.sql -f migrations/002_document_pdf_assets.sql -f migrations/003_pdf_document_consistency.sql -f migrations/004_pdf_ocr_queue.sql
       - run: npm run check
       - name: Run unit and PostgreSQL integration tests
         env:
