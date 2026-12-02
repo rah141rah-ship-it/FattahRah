@@ -111,7 +111,7 @@ async function claimJob(pool) {
   try {
     await client.query("BEGIN");
     const selected = await client.query(
-      `SELECT j.id AS job_id,j.asset_id,j.attempts,a.document_id,a.version_id,
+      `SELECT j.id AS job_id,j.asset_id,j.attempts,j.base_body_text,a.document_id,a.version_id,
               a.storage_key,a.page_count,v.review_status,v.body_text
          FROM pdf_ocr_jobs j
          JOIN document_pdf_assets a ON a.id=j.asset_id
@@ -160,7 +160,7 @@ async function finishJob(pool, job, text) {
       [job.version_id, job.document_id]
     );
     if (!current.rowCount || current.rows[0].review_status !== "DRAFT" ||
-        current.rows[0].body_text !== job.body_text) {
+        current.rows[0].body_text !== job.base_body_text) {
       throw Object.assign(new Error("Draft changed or was submitted while OCR was running; OCR result was not applied"), {
         code: "OCR_DRAFT_CHANGED", permanent: true
       });
