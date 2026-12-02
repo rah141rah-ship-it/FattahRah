@@ -223,6 +223,23 @@ async function failJob(pool, job, error) {
   }
 }
 
+
+async function reapExhaustedJobs(pool) {
+  await pool.query(
+    `WITH exhausted AS (
+       UPDATE pdf_ocr_jobs
+          SET status='FAILED',locked_at=NULL,last_error='Worker lease expired after maximum attempts',updated_at=now()
+        WHERE status='PROCESSING' AND attempts>=3
+          AND locked_at < now()-interval '15 minutes'
+        RETURNING asset_id
+     )
+     UPDATE document_pdf_assets a
+        SET ocr_status='FAILED',ocr_error='Worker lease expired after maximum attempts'
+       FROM exhausted e
+      WHERE a.id=e.asset_id`
+  );
+}
+
 export function startPdfOcrWorker(pool, logger = console) {
   let stopping = false;
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -230,6 +247,7 @@ export function startPdfOcrWorker(pool, logger = console) {
     while (!stopping) {
       let job;
       try {
+        await reapExhaustedJobs(pool);
         job = await claimJob(pool);
         if (!job) {
           await delay(POLL_MS);
