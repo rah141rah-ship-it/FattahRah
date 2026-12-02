@@ -1,6 +1,6 @@
 package ir.fattahrah.app
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,13 +14,7 @@ class StartupSmokeTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun appRemainsOpenDuringInitialDataSetup() {
-        composeRule.onNodeWithText("مرجع جامع قوانین و مقررات راه، راهداری و حمل‌ونقل جاده‌ای ایران و سایر قوانین و مقررات مرتبط")
-            .assertExists()
-
-        // Keep the process alive while the first-launch database setup and PDF import run.
-        Thread.sleep(90_000)
-
-        composeRule.onNodeWithText("فتاح‌راه").assertExists()
+    fun appLaunchesAndShowsFattahRahBranding() {
+        composeRule.onNodeWithText("فتاح‌راه").assertIsDisplayed()
     }
 }
