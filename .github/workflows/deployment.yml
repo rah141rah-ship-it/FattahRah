@@ -41,9 +41,6 @@ jobs:
       - name: Validate Caddy reverse proxy configuration
         run: >-
           docker run --rm
-          -e PUBLIC_DOMAIN
-          -e ADMIN_DOMAIN
-          -e API_DOMAIN
-          -e ACME_EMAIL
+          --env-file .env
           -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro"
           caddy:2 caddy validate --config /etc/caddy/Caddyfile
