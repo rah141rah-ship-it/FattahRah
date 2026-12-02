@@ -218,11 +218,11 @@ export async function failPdfOcrJob(pool, job, error) {
     const changed = await client.query(
       `UPDATE pdf_ocr_jobs
           SET status=$2,locked_at=NULL,last_error=$3,
-              available_at=CASE WHEN $2='PENDING' THEN now()+(interval '1 minute' * $4) ELSE available_at END,
+              available_at=CASE WHEN $6::boolean THEN now()+(interval '1 minute' * $4::integer) ELSE available_at END,
               updated_at=now()
         WHERE id=$1 AND status='PROCESSING' AND attempts=$5
         RETURNING asset_id`,
-      [job.job_id, permanentlyFailed ? "FAILED" : "PENDING", message, job.attempts, job.attempts]
+      [job.job_id, permanentlyFailed ? "FAILED" : "PENDING", message, job.attempts, job.attempts, !permanentlyFailed]
     );
     if (!changed.rowCount) {
       await client.query("COMMIT");
