@@ -160,6 +160,28 @@ function App() {
     await runAction(() => api(`/api/v1/admin/versions/${id}/submit`, { method: "POST", body: "{}" }), "نسخه برای بازبینی ارسال شد.");
   }
 
+  async function watchOcr(assetId) {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      try {
+        const status = await api(`/api/v1/admin/pdf-assets/${assetId}/ocr-status`);
+        if (status.ocr_status === "COMPLETED") {
+          setNotice("OCR فارسی تکمیل شد و متن به پیش‌نویس افزوده شد. نسخه هنوز منتشر نشده است.");
+          await refresh();
+          return;
+        }
+        if (status.ocr_status === "FAILED") {
+          setNotice(`OCR انجام نشد: ${status.ocr_error || "خطای پردازش"}. متن قبلی پیش‌نویس حفظ شده است.`);
+          return;
+        }
+        setNotice("PDF ذخیره شد؛ OCR فارسی در صف پردازش است…");
+      } catch {
+        return;
+      }
+    }
+    setNotice("پردازش OCR همچنان ادامه دارد. برای مشاهده وضعیت، صفحه را به‌روزرسانی کنید.");
+  }
+
   async function uploadPdf(documentId, versionId, file) {
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
@@ -168,13 +190,26 @@ function App() {
     }
     const form = new FormData();
     form.append("file", file);
-    await runAction(
-      () => api(`/api/v1/admin/documents/${documentId}/versions/${versionId}/pdf`, {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api(`/api/v1/admin/documents/${documentId}/versions/${versionId}/pdf`, {
         method: "POST",
         body: form
-      }),
-      "فایل PDF ذخیره و متن قابل استخراج آن به پیش‌نویس افزوده شد. نسخه هنوز منتشر نشده است."
-    );
+      });
+      if (result.duplicate) {
+        setNotice("این PDF قبلاً برای همین نسخه ثبت شده است.");
+      } else if (result.ocr_status === "PENDING") {
+        setNotice("PDF ذخیره شد؛ OCR فارسی در صف پردازش قرار گرفت.");
+        void watchOcr(result.asset_id);
+      } else {
+        setNotice("PDF ذخیره و متن آن به پیش‌نویس افزوده شد. نسخه هنوز منتشر نشده است.");
+      }
+      await refresh();
+    } catch (err) {
+      setError(err.message || "بارگذاری PDF ناموفق بود.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function reviewVersion(id, decision) {
