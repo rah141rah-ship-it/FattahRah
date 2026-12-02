@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const DATA_CACHE = "fattahrah-public-data-v1";
+const PDF_CACHE = "fattahrah-offline-pdfs-v1";
 const statusLabels = {
   VERIFIED: "معتبر",
   AMENDED: "اصلاح‌شده",
@@ -18,6 +20,11 @@ function App() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [apiReady, setApiReady] = useState(Boolean(API_BASE));
+  const [offlineNotice, setOfflineNotice] = useState("");
+  const [offlinePdfBlob, setOfflinePdfBlob] = useState(null);
+  const [offlinePdfUrl, setOfflinePdfUrl] = useState("");
+  const [offlineSaving, setOfflineSaving] = useState(false);
+  const [offlineError, setOfflineError] = useState("");
   const pageSize = 20;
 
   const endpoint = useMemo(() => {
@@ -37,14 +44,38 @@ function App() {
         if (!response.ok) throw new Error(data.message || `خطای سرور (${response.status})`);
         return data;
       })
-      .then(data => {
+      .then(async data => {
         const items = Array.isArray(data.items) ? data.items : [];
         setDocuments(items);
         setHasMore(items.length === pageSize);
         setApiReady(true);
+        setOfflineNotice("");
+        if ("caches" in window) {
+          const cache = await caches.open(DATA_CACHE);
+          await cache.put(endpoint, new Response(JSON.stringify(data), {
+            headers: { "Content-Type": "application/json" }
+          }));
+        }
       })
-      .catch(err => {
-        if (err.name !== "AbortError") setError(err.message || "ارتباط با سرویس برقرار نشد.");
+      .catch(async err => {
+        if (err.name === "AbortError") return;
+        try {
+          if ("caches" in window) {
+            const cache = await caches.open(DATA_CACHE);
+            const saved = await cache.match(endpoint);
+            if (saved) {
+              const data = await saved.json();
+              const items = Array.isArray(data.items) ? data.items : [];
+              setDocuments(items);
+              setHasMore(items.length === pageSize);
+              setApiReady(true);
+              setError("");
+              setOfflineNotice("اتصال اینترنت برقرار نیست؛ آخرین فهرست ذخیره‌شده نمایش داده می‌شود.");
+              return;
+            }
+          }
+        } catch {}
+        setError(err.message || "ارتباط با سرویس برقرار نشد.");
       })
       .finally(() => setLoading(false));
     return () => controller.abort();
@@ -52,16 +83,97 @@ function App() {
 
   async function openDocument(document) {
     if (!API_BASE) return;
+    const url = `${API_BASE}/api/v1/documents/${document.id}`;
     setSelected({ ...document, loading: true });
     try {
-      const response = await fetch(`${API_BASE}/api/v1/documents/${document.id}`, {
-        headers: { Accept: "application/json" }
-      });
+      const response = await fetch(url, { headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "دریافت متن سند ناموفق بود.");
+      if ("caches" in window) {
+        const cache = await caches.open(DATA_CACHE);
+        await cache.put(url, new Response(JSON.stringify(data), {
+          headers: { "Content-Type": "application/json" }
+        }));
+      }
+      setOfflineNotice("");
       setSelected(data);
     } catch (err) {
+      try {
+        if ("caches" in window) {
+          const cache = await caches.open(DATA_CACHE);
+          const saved = await cache.match(url);
+          if (saved) {
+            setOfflineNotice("این شناسنامه از نسخه ذخیره‌شده آفلاین باز شده است.");
+            setSelected(await saved.json());
+            return;
+          }
+        }
+      } catch {}
       setSelected({ ...document, error: err.message || "دریافت سند ناموفق بود." });
+    }
+  }
+
+  const selectedPdfUrl = selected?.id && selected?.pdf_available
+    ? `${API_BASE}/api/v1/documents/${selected.id}/pdf`
+    : "";
+
+  useEffect(() => {
+    let active = true;
+    setOfflinePdfBlob(null);
+    setOfflineError("");
+    if (!selectedPdfUrl || !("caches" in window)) return () => { active = false; };
+    caches.open(PDF_CACHE)
+      .then(cache => cache.match(selectedPdfUrl))
+      .then(response => response ? response.blob() : null)
+      .then(blob => { if (active) setOfflinePdfBlob(blob); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [selectedPdfUrl]);
+
+  useEffect(() => {
+    if (!offlinePdfBlob) {
+      setOfflinePdfUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(offlinePdfBlob);
+    setOfflinePdfUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [offlinePdfBlob]);
+
+  async function savePdfOffline() {
+    if (!selectedPdfUrl || !("caches" in window)) {
+      setOfflineError("ذخیره آفلاین در این مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
+    setOfflineSaving(true);
+    setOfflineError("");
+    try {
+      const response = await fetch(selectedPdfUrl, { headers: { Accept: "application/pdf" } });
+      if (!response.ok) throw new Error(`دریافت PDF ناموفق بود: ${response.status}`);
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/pdf")) throw new Error("پاسخ سرور فایل PDF معتبر نیست.");
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 25 * 1024 * 1024) throw new Error("حجم PDF خارج از محدوده ذخیره آفلاین است.");
+      const cache = await caches.open(PDF_CACHE);
+      await cache.put(selectedPdfUrl, new Response(blob, {
+        headers: { "Content-Type": "application/pdf", "Content-Length": String(blob.size) }
+      }));
+      setOfflinePdfBlob(blob);
+    } catch (err) {
+      setOfflineError(err.message || "ذخیره آفلاین PDF ناموفق بود؛ فضای ذخیره‌سازی مرورگر را بررسی کنید.");
+    } finally {
+      setOfflineSaving(false);
+    }
+  }
+
+  async function removePdfOffline() {
+    try {
+      const cache = await caches.open(PDF_CACHE);
+      await cache.delete(selectedPdfUrl);
+      setOfflinePdfBlob(null);
+      setOfflineError("");
+    } catch (err) {
+      setOfflineError(err.message || "حذف نسخه آفلاین ناموفق بود.");
     }
   }
 
@@ -126,6 +238,7 @@ function App() {
 
           {!apiReady && <div className="notice"><strong>سرویس مرکزی هنوز پیکربندی نشده است.</strong><p>پس از استقرار API و تنظیم VITE_API_BASE_URL، فهرست اسناد منتشرشده در این بخش نمایش داده می‌شود. هیچ سند نمونه یا ساختگی به‌عنوان قانون درج نشده است.</p></div>}
           {error && <div className="notice error"><strong>دریافت اطلاعات ناموفق بود</strong><p>{error}</p></div>}
+      {offlineNotice && <div className="notice offline-notice">{offlineNotice}</div>}
           {loading && <div className="loading"><span /> در حال دریافت اسناد…</div>}
           {!loading && apiReady && !error && documents.length === 0 && <div className="empty"><strong>سندی برای نمایش وجود ندارد.</strong><p>{submittedQuery ? "عبارت دیگری را جست‌وجو کنید." : "پس از انتشار نخستین اسناد، فهرست آن‌ها در اینجا نمایش داده می‌شود."}</p></div>}
 
@@ -167,7 +280,17 @@ function App() {
               <div><small>شماره نسخه</small><strong>{selected.version_number || "—"}</strong></div>
               <div><small>تاریخ اثرگذاری</small><strong>{selected.effective_from || selected.effective_date || "—"}</strong></div>
             </div>
-            <div className="source-row"><span>منبع: {selected.source_name || "ثبت نشده"}</span><div className="source-actions">{selected.pdf_available && <a href={`${API_BASE}/api/v1/documents/${selected.id}/pdf`} target="_blank" rel="noreferrer">مشاهده PDF اصلی ↗</a>}{selected.source_url && <a href={selected.source_url} target="_blank" rel="noreferrer">مشاهده منبع اصلی ↗</a>}</div></div>
+            <div className="source-row">
+              <span>منبع: {selected.source_name || "ثبت نشده"}</span>
+              <div className="source-actions">
+                {selected.pdf_available && <a href={selectedPdfUrl} target="_blank" rel="noreferrer">مشاهده PDF اصلی ↗</a>}
+                {selected.pdf_available && (offlinePdfUrl
+                  ? <><a href={offlinePdfUrl} target="_blank" rel="noreferrer">بازکردن PDF آفلاین ↗</a><button className="offline-button subtle" onClick={removePdfOffline}>حذف نسخه آفلاین</button></>
+                  : <button className="offline-button" onClick={savePdfOffline} disabled={offlineSaving}>{offlineSaving ? "در حال ذخیره…" : "ذخیره PDF برای مطالعه آفلاین"}</button>)}
+                {selected.source_url && <a href={selected.source_url} target="_blank" rel="noreferrer">مشاهده منبع اصلی ↗</a>}
+              </div>
+            </div>
+            {offlineError && <div className="notice error offline-error">{offlineError}</div>}
             <article className="document-body">{selected.body_text || "متن این سند در پایگاه داده ثبت نشده است."}</article>
           </>}
         </section>
