@@ -120,8 +120,8 @@ async function claimJob(pool) {
            OR (j.status='PROCESSING' AND j.locked_at < now()-interval '15 minutes'))
           AND j.attempts < 3
         ORDER BY j.available_at,j.created_at
-        FOR UPDATE OF j SKIP LOCKED
-        LIMIT 1`
+        LIMIT 1
+        FOR UPDATE OF j SKIP LOCKED`
     );
     if (!selected.rowCount) {
       await client.query("COMMIT");
