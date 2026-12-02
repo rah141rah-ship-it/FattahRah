@@ -152,6 +152,14 @@ export async function completePdfOcrJob(pool, job, text) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const lease = await client.query(
+      "SELECT status,attempts FROM pdf_ocr_jobs WHERE id=$1 FOR UPDATE",
+      [job.job_id]
+    );
+    if (!lease.rowCount || lease.rows[0].status !== "PROCESSING" ||
+        Number(lease.rows[0].attempts) !== Number(job.attempts)) {
+      throw Object.assign(new Error("OCR worker lease was superseded"), { code: "OCR_LEASE_LOST", permanent: true });
+    }
     const current = await client.query(
       `SELECT v.review_status,v.body_text
          FROM document_versions v
@@ -197,14 +205,19 @@ export async function failPdfOcrJob(pool, job, error) {
   const permanentlyFailed = Boolean(error?.permanent) || job.attempts >= 3;
   try {
     await client.query("BEGIN");
-    await client.query(
+    const changed = await client.query(
       `UPDATE pdf_ocr_jobs
           SET status=$2,locked_at=NULL,last_error=$3,
               available_at=CASE WHEN $2='PENDING' THEN now()+(interval '1 minute' * $4) ELSE available_at END,
               updated_at=now()
-        WHERE id=$1`,
-      [job.job_id, permanentlyFailed ? "FAILED" : "PENDING", message, job.attempts]
+        WHERE id=$1 AND status='PROCESSING' AND attempts=$5
+        RETURNING asset_id`,
+      [job.job_id, permanentlyFailed ? "FAILED" : "PENDING", message, job.attempts, job.attempts]
     );
+    if (!changed.rowCount) {
+      await client.query("COMMIT");
+      return;
+    }
     await client.query(
       "UPDATE document_pdf_assets SET ocr_status=$2,ocr_error=$3 WHERE id=$1",
       [job.asset_id, permanentlyFailed ? "FAILED" : "PENDING", message]
@@ -261,9 +274,20 @@ export function startPdfOcrWorker(pool, logger = console) {
         if (path.dirname(filePath) !== storageRoot) {
           throw Object.assign(new Error("Invalid PDF storage key"), { permanent: true });
         }
-        const text = await recognizePdf({ filePath, pageCount: Number(job.page_count) });
-        await completePdfOcrJob(pool, job, text);
-        logger.info?.({ assetId: job.asset_id, pages: job.page_count }, "PDF OCR completed");
+        const heartbeat = setInterval(() => {
+          pool.query(
+            "UPDATE pdf_ocr_jobs SET locked_at=now(),updated_at=now() WHERE id=$1 AND status='PROCESSING' AND attempts=$2",
+            [job.job_id, job.attempts]
+          ).catch(error => logger.error?.({ err: error, jobId: job.job_id }, "OCR lease heartbeat failed"));
+        }, 60_000);
+        heartbeat.unref?.();
+        try {
+          const text = await recognizePdf({ filePath, pageCount: Number(job.page_count) });
+          await completePdfOcrJob(pool, job, text);
+          logger.info?.({ assetId: job.asset_id, pages: job.page_count }, "PDF OCR completed");
+        } finally {
+          clearInterval(heartbeat);
+        }
       } catch (error) {
         logger.error?.({ err: error, assetId: job?.asset_id }, "PDF OCR job failed");
         if (job) {
