@@ -4,7 +4,12 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install --omit=dev --no-audit --no-fund \
+    && tesseract --list-langs | grep -Fx fas \
+    && tesseract --list-langs | grep -Fx eng \
     && mkdir -p /var/lib/fattahrah/pdfs \
     && chown -R node:node /app /var/lib/fattahrah
 
