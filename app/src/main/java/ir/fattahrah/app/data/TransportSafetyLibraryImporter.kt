@@ -111,7 +111,7 @@ object TransportSafetyLibraryImporter {
                 failed++
             }
         }
-        return ImportSummary(imported, failed, "تعداد فایل‌های کتابخانه: ${files.length()}")
+        return ImportSummary(imported, failed, "از ${files.length()} فایل PDF، $imported فایل وارد شد و $failed فایل ناموفق بود.")
     }
 
     private fun sha256(file: File): String {
