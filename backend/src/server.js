@@ -86,7 +86,7 @@ app.get("/api/v1/documents/:id", async (request, reply) => {
   const id = Number(request.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return reply.code(400).send({ code: "INVALID_ID", message: "Invalid document id" });
   const result = await pool.query(
-    "SELECT d.*, v.version_number, v.body_text, v.source_name, v.source_url, v.effective_from FROM documents d JOIN document_versions v ON v.id=d.current_version_id WHERE d.id=$1 AND d.published_at IS NOT NULL",
+    "SELECT d.*, v.version_number, v.body_text, v.source_name, v.source_url, v.effective_from, EXISTS(SELECT 1 FROM document_pdf_assets a WHERE a.version_id=v.id) AS pdf_available FROM documents d JOIN document_versions v ON v.id=d.current_version_id WHERE d.id=$1 AND d.published_at IS NOT NULL",
     [id]
   );
   if (!result.rowCount) return reply.code(404).send({ code: "NOT_FOUND", message: "Document not found" });
