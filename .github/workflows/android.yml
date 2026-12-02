@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-apk-\${{ github.ref }}
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   offline-library:
@@ -47,7 +47,7 @@ jobs:
     needs: offline-library
     runs-on: ubuntu-latest
     env:
-      FATTAHRAH_API_BASE_URL: \${{ vars.FATTAHRAH_API_BASE_URL }}
+      FATTAHRAH_API_BASE_URL: ${{ vars.FATTAHRAH_API_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -68,7 +68,7 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Run JVM tests and build debug APK
-        run: gradle --no-daemon testDebugUnitTest assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="\${{ (github.event_name == 'push' || inputs.owner_mode) }}"
+        run: gradle --no-daemon testDebugUnitTest assembleDebug -PFATTAHRAH_API_BASE_URL="$FATTAHRAH_API_BASE_URL" -PFATTAHRAH_OWNER_MODE="${{ (github.event_name == 'push' || inputs.owner_mode) }}"
       - name: Verify APK package and archive integrity
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
@@ -80,7 +80,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: \${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
+          name: ${{ (github.event_name == 'push' || inputs.owner_mode) && 'FattahRah-owner-debug-apk' || 'FattahRah-public-debug-apk' }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
