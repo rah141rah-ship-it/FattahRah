@@ -114,6 +114,7 @@ services:
 
 networks:
   backend:
+    internal: true
   edge:
 
 volumes:
