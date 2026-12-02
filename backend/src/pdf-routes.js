@@ -72,7 +72,7 @@ export async function pdfRoutes(app, { pool }) {
     limits: { files: 1, fileSize: MAX_PDF_BYTES, fields: 0, parts: 1 }
   });
 
-  app.post("/api/v1/admin/documents/:documentId/versions/:versionId/pdf", async (request, reply) => {
+  app.post("/api/v1/admin/documents/:documentId/versions/:versionId/pdf", { bodyLimit: MAX_PDF_BYTES + 1024 * 1024 }, async (request, reply) => {
     if (!canEdit(request)) {
       return reply.code(request.principal ? 403 : 401).send({
         code: request.principal ? "FORBIDDEN" : "UNAUTHENTICATED",
