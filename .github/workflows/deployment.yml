@@ -1,0 +1,40 @@
+name: Deployment Config CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "backend/Dockerfile"
+      - "backend/migrations/**"
+      - "public-web/Dockerfile"
+      - "public-web/nginx.conf"
+      - "admin-web/Dockerfile"
+      - "admin-web/nginx.conf"
+      - ".github/workflows/deployment.yml"
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "backend/Dockerfile"
+      - "backend/migrations/**"
+      - "public-web/Dockerfile"
+      - "public-web/nginx.conf"
+      - "admin-web/Dockerfile"
+      - "admin-web/nginx.conf"
+      - ".github/workflows/deployment.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load example deployment settings
+        run: cp .env.example .env
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
