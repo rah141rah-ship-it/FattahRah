@@ -129,3 +129,106 @@ test("uploads PDF into draft storage, rejects duplicate and serves only stored a
     await rm(storage, { recursive: true, force: true });
   }
 });
+
+
+test("PDF upload route integrates with real PostgreSQL and enforces document-version ownership", {
+  skip: !process.env.TEST_DATABASE_URL
+}, async () => {
+  const { default: pg } = await import("pg");
+  const { Pool } = pg;
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
+  const storage = await mkdtemp(path.join(os.tmpdir(), "fattahrah-pdf-pg-"));
+  const previousStorage = process.env.PDF_STORAGE_DIR;
+  process.env.PDF_STORAGE_DIR = storage;
+  const marker = crypto.randomUUID();
+  let documentId;
+  let versionId;
+  let otherDocumentId;
+  const app = Fastify();
+  app.decorateRequest("principal", null);
+  app.addHook("preHandler", async request => {
+    request.principal = { subject: `route-ci-${marker}`, roles: ["editor"] };
+  });
+  await app.register(pdfRoutes, { pool });
+  await app.ready();
+
+  try {
+    const document = await pool.query(
+      `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
+       VALUES($1,'آزمون','مرجع CI','CI','https://example.test/ci',$2) RETURNING id`,
+      [`PDF route ${marker}`, `route-ci-${marker}`]
+    );
+    documentId = document.rows[0].id;
+    const version = await pool.query(
+      `INSERT INTO document_versions(document_id,version_number,body_text,source_name,source_url,created_by)
+       VALUES($1,1,'متن اولیه پیش‌نویس','CI','https://example.test/ci',$2) RETURNING id`,
+      [documentId, `route-ci-${marker}`]
+    );
+    versionId = version.rows[0].id;
+    await pool.query("UPDATE documents SET current_version_id=$2 WHERE id=$1", [documentId, versionId]);
+
+    const pdf = makeTextPdf("FattahRah Real PostgreSQL PDF Route");
+    const multipart = multipartPdf(pdf);
+    const uploaded = await app.inject({
+      method: "POST",
+      url: `/api/v1/admin/documents/${documentId}/versions/${versionId}/pdf`,
+      headers: { "content-type": multipart.contentType },
+      payload: multipart.payload
+    });
+    assert.equal(uploaded.statusCode, 201, uploaded.body);
+    assert.equal(uploaded.json().workflow_status, "DRAFT");
+
+    const persisted = await pool.query(
+      `SELECT a.sha256,a.byte_size,v.body_text
+         FROM document_pdf_assets a
+         JOIN document_versions v ON v.id=a.version_id
+        WHERE a.document_id=$1 AND a.version_id=$2`,
+      [documentId, versionId]
+    );
+    assert.equal(persisted.rowCount, 1);
+    assert.ok(persisted.rows[0].body_text.includes("FattahRah Real PostgreSQL PDF Route"));
+    assert.equal(persisted.rows[0].byte_size, pdf.length);
+
+    const duplicate = await app.inject({
+      method: "POST",
+      url: `/api/v1/admin/documents/${documentId}/versions/${versionId}/pdf`,
+      headers: { "content-type": multipart.contentType },
+      payload: multipart.payload
+    });
+    assert.equal(duplicate.statusCode, 200);
+    assert.equal(duplicate.json().duplicate, true);
+
+    const download = await app.inject({ method: "GET", url: `/api/v1/documents/${documentId}/pdf` });
+    assert.equal(download.statusCode, 200);
+    assert.deepEqual(download.rawPayload, pdf);
+
+    const other = await pool.query(
+      `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
+       VALUES($1,'آزمون','مرجع CI','CI','https://example.test/ci',$2) RETURNING id`,
+      [`Mismatched PDF owner ${marker}`, `route-ci-${marker}`]
+    );
+    otherDocumentId = other.rows[0].id;
+    await assert.rejects(
+      pool.query(
+        `INSERT INTO document_pdf_assets
+          (document_id,version_id,original_name,storage_key,sha256,byte_size,page_count,extracted_text_length)
+         VALUES($1,$2,'mismatch.pdf',$3,$4,100,1,20)`,
+        [otherDocumentId, versionId, `mismatch-${marker}.pdf`, "b".repeat(64)]
+      ),
+      /foreign key|violates foreign key/i
+    );
+  } finally {
+    await app.close();
+    if (documentId) {
+      await pool.query("DELETE FROM document_pdf_assets WHERE document_id=$1", [documentId]).catch(() => {});
+      await pool.query("UPDATE documents SET current_version_id=NULL WHERE id=$1", [documentId]).catch(() => {});
+      await pool.query("DELETE FROM document_versions WHERE document_id=$1", [documentId]).catch(() => {});
+      await pool.query("DELETE FROM documents WHERE id=$1", [documentId]).catch(() => {});
+    }
+    if (otherDocumentId) await pool.query("DELETE FROM documents WHERE id=$1", [otherDocumentId]).catch(() => {});
+    await pool.end();
+    if (previousStorage === undefined) delete process.env.PDF_STORAGE_DIR;
+    else process.env.PDF_STORAGE_DIR = previousStorage;
+    await rm(storage, { recursive: true, force: true });
+  }
+});
