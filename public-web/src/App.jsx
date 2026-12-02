@@ -51,10 +51,12 @@ function App() {
         setApiReady(true);
         setOfflineNotice("");
         if ("caches" in window) {
-          const cache = await caches.open(DATA_CACHE);
-          await cache.put(endpoint, new Response(JSON.stringify(data), {
-            headers: { "Content-Type": "application/json" }
-          }));
+          try {
+            const cache = await caches.open(DATA_CACHE);
+            await cache.put(endpoint, new Response(JSON.stringify(data), {
+              headers: { "Content-Type": "application/json" }
+            }));
+          } catch {}
         }
       })
       .catch(async err => {
@@ -90,10 +92,12 @@ function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "دریافت متن سند ناموفق بود.");
       if ("caches" in window) {
-        const cache = await caches.open(DATA_CACHE);
-        await cache.put(url, new Response(JSON.stringify(data), {
-          headers: { "Content-Type": "application/json" }
-        }));
+        try {
+          const cache = await caches.open(DATA_CACHE);
+          await cache.put(url, new Response(JSON.stringify(data), {
+            headers: { "Content-Type": "application/json" }
+          }));
+        } catch {}
       }
       setOfflineNotice("");
       setSelected(data);
