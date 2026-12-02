@@ -6,6 +6,7 @@ import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { draftSchema, versionSchema, reviewSchema, publishSchema } from "./validation.js";
 import { pdfRoutes } from "./pdf-routes.js";
+import { startPdfOcrWorker } from "./pdf-ocr-worker.js";
 
 const { Pool } = pg;
 const required = ["DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
@@ -351,6 +352,11 @@ app.post("/api/v1/admin/versions/:id/publish", { preHandler: requireRole("publis
 });
 
 await app.register(pdfRoutes, { pool });
+const stopPdfOcrWorker = startPdfOcrWorker(pool, app.log);
+app.addHook("onClose", async () => {
+  await stopPdfOcrWorker();
+  await pool.end();
+});
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error(error);
