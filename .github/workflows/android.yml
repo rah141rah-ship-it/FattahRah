@@ -74,6 +74,11 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
+          unzip -l "$APK" | grep -F 'assets/transport_safety_library.zip'
+          unzip -l "$APK" | grep -F 'assets/transport_safety_library_manifest.json'
+          unzip -p "$APK" assets/transport_safety_library.zip > "$RUNNER_TEMP/embedded-library.zip"
+          python3 scripts/validate_offline_library.py "$RUNNER_TEMP/embedded-library.zip"
+          cmp <(unzip -p "$APK" assets/transport_safety_library_manifest.json) <(unzip -p build/FattahRah-TransportSafety-Library.zip transport_safety_library/manifest.json)
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | grep -F "package: name='ir.fattahrah.app'"
