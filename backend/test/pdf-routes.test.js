@@ -255,8 +255,8 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     await app.close();
     if (documentId) {
       await pool.query("UPDATE documents SET current_version_id=NULL WHERE id=$1", [documentId]).catch(() => {});
-      await pool.query("DELETE FROM document_versions WHERE document_id=$1", [documentId]).catch(() => {});
       await pool.query("DELETE FROM document_pdf_assets WHERE document_id=$1", [documentId]).catch(() => {});
+      await pool.query("DELETE FROM document_versions WHERE document_id=$1", [documentId]).catch(() => {});
       await pool.query("DELETE FROM documents WHERE id=$1", [documentId]).catch(() => {});
     }
     if (otherDocumentId) await pool.query("DELETE FROM documents WHERE id=$1", [otherDocumentId]).catch(() => {});
