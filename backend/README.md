@@ -18,9 +18,11 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 ## راه‌اندازی
 1. PostgreSQL ایجاد کنید.
 2. فایل migrations/001_initial.sql را اجرا کنید.
-3. فایل migrations/002_document_pdf_assets.sql را نیز اجرا کنید.\n4. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.\n5. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
-4. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
-5. npm install و سپس npm start را اجرا کنید.
+3. فایل migrations/002_document_pdf_assets.sql را نیز اجرا کنید.
+4. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.
+5. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
+6. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
+7. npm install و سپس npm start را اجرا کنید.
 
 ## API اولیه
 - GET /health
@@ -28,12 +30,14 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - GET /api/v1/documents/:id
 - GET /api/v1/documents/search?q=... (عمومی)
 - GET /api/v1/documents/:id/versions
-- GET /api/v1/documents/:id/versions/:versionId\n- GET /api/v1/documents/:id/pdf (عمومی؛ فقط PDF متصل به نسخه منتشرشده)
+- GET /api/v1/documents/:id/versions/:versionId
+- GET /api/v1/documents/:id/pdf (عمومی؛ فقط PDF متصل به نسخه منتشرشده)
 - GET /api/v1/admin/session (editor/reviewer/publisher)
 - GET /api/v1/admin/documents (editor/reviewer/publisher)
 - GET /api/v1/admin/versions?status=... (editor/reviewer/publisher)
 - GET /api/v1/admin/versions/:id (editor/reviewer/publisher)
-- POST /api/v1/admin/documents (editor)\n- POST /api/v1/admin/documents/:documentId/versions/:versionId/pdf (editor؛ multipart field=file؛ فقط برای پیش‌نویس خود ثبت‌کننده)
+- POST /api/v1/admin/documents (editor)
+- POST /api/v1/admin/documents/:documentId/versions/:versionId/pdf (editor؛ multipart field=file؛ فقط برای پیش‌نویس خود ثبت‌کننده)
 - POST /api/v1/admin/documents/:id/versions (editor)
 - POST /api/v1/admin/versions/:id/submit (editor)
 - POST /api/v1/admin/versions/:id/review (reviewer)
