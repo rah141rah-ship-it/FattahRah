@@ -5,6 +5,7 @@ import path from "node:path";
 
 const POLL_MS = 2500;
 const MAX_OCR_PAGES = 100;
+const MAX_OCR_DURATION_MS = 15 * 60 * 1000;
 const MAX_TEXT_CHARS = 2_000_000;
 const COMMAND_TIMEOUT_MS = 45_000;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -70,22 +71,31 @@ export async function recognizePdf({ filePath, pageCount, tempRoot = os.tmpdir()
   const workDir = await mkdtemp(path.join(tempRoot, "fattahrah-ocr-"));
   const pages = [];
   let totalChars = 0;
+  const deadline = Date.now() + MAX_OCR_DURATION_MS;
   try {
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        throw Object.assign(new Error("OCR exceeded the 15-minute document processing limit"), { code: "OCR_DOCUMENT_TIMEOUT", permanent: true });
+      }
       const prefix = path.join(workDir, `page-${pageNumber}`);
       await runCommand("pdftoppm", [
         "-f", String(pageNumber), "-l", String(pageNumber),
         "-singlefile", "-png", "-scale-to", "2400",
         filePath, prefix
-      ], { timeoutMs: 60_000, maxOutputBytes: 1024 });
+      ], { timeoutMs: Math.min(60_000, remainingMs), maxOutputBytes: 1024 });
       const imagePath = `${prefix}.png`;
       const imageInfo = await stat(imagePath);
       if (imageInfo.size < 100 || imageInfo.size > MAX_IMAGE_BYTES) {
         throw Object.assign(new Error(`Rendered page ${pageNumber} is outside the image size limit`), { code: "OCR_IMAGE_LIMIT", permanent: true });
       }
+      const ocrRemainingMs = deadline - Date.now();
+      if (ocrRemainingMs <= 0) {
+        throw Object.assign(new Error("OCR exceeded the 15-minute document processing limit"), { code: "OCR_DOCUMENT_TIMEOUT", permanent: true });
+      }
       const recognized = await runCommand("tesseract", [
         imagePath, "stdout", "-l", "fas+eng", "--oem", "1", "--psm", "6"
-      ], { timeoutMs: COMMAND_TIMEOUT_MS, maxOutputBytes: MAX_TEXT_CHARS * 4 });
+      ], { timeoutMs: Math.min(COMMAND_TIMEOUT_MS, ocrRemainingMs), maxOutputBytes: MAX_TEXT_CHARS * 4 });
       const line = cleanOcrText(recognized.toString("utf8"));
       if (line) {
         const chunk = `[صفحه ${pageNumber}]\n${line}`;
