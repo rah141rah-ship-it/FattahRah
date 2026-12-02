@@ -12,7 +12,6 @@ test("PostgreSQL migrations enforce PDF metadata, version immutability and audit
   const marker = randomUUID();
   let documentId;
   let versionId;
-  let assetId;
   let auditId;
 
   try {
@@ -36,18 +35,17 @@ test("PostgreSQL migrations enforce PDF metadata, version immutability and audit
     const asset = await pool.query(
       `INSERT INTO document_pdf_assets
         (document_id,version_id,original_name,storage_key,sha256,byte_size,page_count,extracted_text_length)
-       VALUES($1,$2,'test.pdf,$3,$4,$5,1234,1,48)
+       VALUES($1,$2,'test.pdf',$3,$4,1234,1,48)
        RETURNING id`,
       [documentId,versionId,`${marker}.pdf`,"a".repeat(64)]
     );
-    assetId = asset.rows[0].id;
-    assert.ok(assetId);
+    assert.ok(asset.rows[0].id);
 
     await assert.rejects(
       pool.query(
         `INSERT INTO document_pdf_assets
           (document_id,version_id,original_name,storage_key,sha256,byte_size,page_count,extracted_text_length)
-         VALUES($1,$2,'duplicate.pdf,$3,$4,$5,1234,1,48)`,
+         VALUES($1,$2,'duplicate.pdf',$3,$4,1234,1,48)`,
         [documentId,versionId,`duplicate-${marker}.pdf`,"a".repeat(64)]
       ),
       /duplicate key|unique constraint/i
