@@ -150,7 +150,10 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
   const app = Fastify();
   app.decorateRequest("principal", null);
   app.addHook("preHandler", async request => {
-    request.principal = { subject: `route-ci-${marker}`, roles: ["editor"] };
+    request.principal = {
+      subject: request.headers["x-test-user"] || `route-ci-${marker}`,
+      roles: request.headers["x-test-admin"] === "true" ? ["admin"] : ["editor"]
+    };
   });
   await app.register(pdfRoutes, { pool });
   await app.ready();
@@ -242,6 +245,18 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     });
     assert.equal(pendingStatus.statusCode, 200);
     assert.equal(pendingStatus.json().ocr_status, "PENDING");
+    const otherEditorStatus = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/pdf-assets/${queued.json().asset_id}/ocr-status`,
+      headers: { "x-test-user": "another-editor" }
+    });
+    assert.equal(otherEditorStatus.statusCode, 403);
+    const adminStatus = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/pdf-assets/${queued.json().asset_id}/ocr-status`,
+      headers: { "x-test-user": "admin-user", "x-test-admin": "true" }
+    });
+    assert.equal(adminStatus.statusCode, 200);
 
     assert.equal(queuedState.rows[0].base_body_text, "متن دستی پیش از OCR");
     const claimedJob = await claimPdfOcrJob(pool);
