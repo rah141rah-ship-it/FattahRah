@@ -11,7 +11,7 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - OIDC_AUDIENCE
 - OIDC_JWKS_URL
 - OIDC_ROLES_CLAIM (اختیاری؛ پیش‌فرض roles)
-- ADMIN_WEB_ORIGIN (مبدأهای مجاز پنل وب؛ چند مبدأ با کاما جدا شوند؛ در صورت خالی بودن CORS برای پنل غیرفعال است)
+- WEB_ALLOWED_ORIGINS (مبدأهای مجاز وب‌اپ عمومی و پنل مدیریت؛ چند مبدأ دقیق HTTPS با کاما جدا شوند؛ در صورت خالی بودن CORS غیرفعال است. برای سازگاری، ADMIN_WEB_ORIGIN قدیمی نیز پذیرفته می‌شود)
 - PORT (اختیاری؛ پیش‌فرض 8080)
 - PGSSL=disable فقط برای توسعه محلی؛ محیط عملیاتی باید TLS معتبر دیتابیس داشته باشد.
 
