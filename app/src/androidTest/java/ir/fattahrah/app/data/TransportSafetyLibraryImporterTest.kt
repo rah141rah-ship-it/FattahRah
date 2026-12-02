@@ -64,7 +64,7 @@ class TransportSafetyLibraryImporterTest {
 
         assertEquals(1, second.imported)
         assertEquals(0, second.failed)
-        assertEquals(1, db.documentDao().findBySourceUrl(sourceUrl)?.id?.let { 1 } ?: 0)
+        assertEquals(document.id, db.documentDao().findBySourceUrl(sourceUrl)?.id)
     }
 
     @Test
