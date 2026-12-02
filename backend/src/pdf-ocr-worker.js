@@ -106,7 +106,7 @@ export async function recognizePdf({ filePath, pageCount, tempRoot = os.tmpdir()
   }
 }
 
-async function claimJob(pool) {
+export async function claimPdfOcrJob(pool) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -148,7 +148,7 @@ async function claimJob(pool) {
   }
 }
 
-async function finishJob(pool, job, text) {
+export async function completePdfOcrJob(pool, job, text) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -191,7 +191,7 @@ async function finishJob(pool, job, text) {
   }
 }
 
-async function failJob(pool, job, error) {
+export async function failPdfOcrJob(pool, job, error) {
   const client = await pool.connect();
   const message = String(error?.message || "OCR failed").slice(0, 2000);
   const permanentlyFailed = Boolean(error?.permanent) || job.attempts >= 3;
@@ -248,7 +248,7 @@ export function startPdfOcrWorker(pool, logger = console) {
       let job;
       try {
         await reapExhaustedJobs(pool);
-        job = await claimJob(pool);
+        job = await claimPdfOcrJob(pool);
         if (!job) {
           await delay(POLL_MS);
           continue;
@@ -262,12 +262,12 @@ export function startPdfOcrWorker(pool, logger = console) {
           throw Object.assign(new Error("Invalid PDF storage key"), { permanent: true });
         }
         const text = await recognizePdf({ filePath, pageCount: Number(job.page_count) });
-        await finishJob(pool, job, text);
+        await completePdfOcrJob(pool, job, text);
         logger.info?.({ assetId: job.asset_id, pages: job.page_count }, "PDF OCR completed");
       } catch (error) {
         logger.error?.({ err: error, assetId: job?.asset_id }, "PDF OCR job failed");
         if (job) {
-          try { await failJob(pool, job, error); }
+          try { await failPdfOcrJob(pool, job, error); }
           catch (dbError) { logger.error?.({ err: dbError, jobId: job.job_id }, "Could not persist PDF OCR failure"); }
         } else {
           await delay(POLL_MS);
