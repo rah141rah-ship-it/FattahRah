@@ -71,6 +71,11 @@ test("PostgreSQL migrations enforce PDF metadata, version immutability and audit
       /append-only/i
     );
 
+    const queueSchema = await pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_name='pdf_ocr_jobs' AND column_name='base_body_text'"
+    );
+    assert.equal(queueSchema.rowCount, 1);
+
     const stored = await pool.query(
       "SELECT count(*)::int AS count FROM document_pdf_assets WHERE document_id=$1 AND version_id=$2",
       [documentId,versionId]
