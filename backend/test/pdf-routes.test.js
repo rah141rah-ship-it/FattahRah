@@ -131,7 +131,7 @@ test("uploads PDF into draft storage, rejects duplicate and serves only stored a
 });
 
 
-test("PDF upload route integrates with real PostgreSQL and enforces document-version ownership", {
+test("PDF upload route integrates with real PostgreSQL, protects draft files and enforces ownership", {
   skip: !process.env.TEST_DATABASE_URL
 }, async () => {
   const { default: pg } = await import("pg");
@@ -179,7 +179,7 @@ test("PDF upload route integrates with real PostgreSQL and enforces document-ver
     assert.equal(uploaded.json().workflow_status, "DRAFT");
 
     const persisted = await pool.query(
-      `SELECT a.sha256,a.byte_size,v.body_text
+      `SELECT a.sha256,a.byte_size,a.storage_key,v.body_text
          FROM document_pdf_assets a
          JOIN document_versions v ON v.id=a.version_id
         WHERE a.document_id=$1 AND a.version_id=$2`,
@@ -198,9 +198,9 @@ test("PDF upload route integrates with real PostgreSQL and enforces document-ver
     assert.equal(duplicate.statusCode, 200);
     assert.equal(duplicate.json().duplicate, true);
 
-    const download = await app.inject({ method: "GET", url: `/api/v1/documents/${documentId}/pdf` });
-    assert.equal(download.statusCode, 200);
-    assert.deepEqual(download.rawPayload, pdf);
+    const hiddenDraftPdf = await app.inject({ method: "GET", url: `/api/v1/documents/${documentId}/pdf` });
+    assert.equal(hiddenDraftPdf.statusCode, 404, "draft PDFs must not be publicly accessible");
+    assert.deepEqual(await readFile(path.join(storage, persisted.rows[0].storage_key)), pdf);
 
     const other = await pool.query(
       `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
