@@ -18,7 +18,7 @@ internal object OfflineLibraryArchiveExtractor {
         ZipInputStream(input).use { zip ->
             var entry = zip.nextEntry
             while (entry != null) {
-                val archiveName = entry.name.replace('\\\\', '/')
+                val archiveName = entry.name.replace('\\', '/')
                 require(
                     !archiveName.startsWith("/") &&
                         !Regex("^[A-Za-z]:").containsMatchIn(archiveName) &&
