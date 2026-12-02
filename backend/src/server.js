@@ -17,9 +17,10 @@ const jwks = createRemoteJWKSet(new URL(process.env.OIDC_JWKS_URL));
 const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id" });
 
 await app.register(helmet);
-const adminOrigins = (process.env.ADMIN_WEB_ORIGIN || "").split(",").map((value) => value.trim()).filter(Boolean);
+const allowedWebOrigins = (process.env.WEB_ALLOWED_ORIGINS || process.env.ADMIN_WEB_ORIGIN || "")
+  .split(",").map((value) => value.trim()).filter(Boolean);
 await app.register(cors, {
-  origin: adminOrigins.length ? adminOrigins : false,
+  origin: allowedWebOrigins.length ? allowedWebOrigins : false,
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Authorization", "Content-Type"],
   maxAge: 600
