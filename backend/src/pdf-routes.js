@@ -16,7 +16,7 @@ function safeOriginalName(name) {
     .slice(0, 180) || "document.pdf";
 }
 
-async function extractPdfText(buffer) {
+export async function extractPdfText(buffer) {
   const task = getDocument({
     data: new Uint8Array(buffer),
     isEvalSupported: false,
