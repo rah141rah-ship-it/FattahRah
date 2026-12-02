@@ -72,11 +72,11 @@ Migrationها به ترتیب زیر اجرا می‌شوند:
 
 GitHub Actions برای Backend، وب‌اپ عمومی و پنل مدیریت تعریف شده است. آزمون Backend شامل PostgreSQL 16 واقعی، استخراج PDF، تشخیص فایل فاقد متن، تست OCR با Poppler/Tesseract، صف OCR، بارگذاری و تکمیل job در PostgreSQL و ساخت Docker image است.
 
-آخرین اجرای کامل Backend CI:
-[مشاهده نتیجه آزمون‌ها و ساخت Docker](https://github.com/rah141rah-ship-it/FattahRah/actions/runs/46982701257)
-
-آخرین اجرای Public Web CI:
-[مشاهده ساخت وب‌اپ](https://github.com/rah141rah-ship-it/FattahRah/actions/runs/46983131855)
+وضعیت جاری گردش‌کارها:
+- [Backend CI — PostgreSQL، OCR و ساخت Docker](https://github.com/rah141rah-ship-it/FattahRah/actions/workflows/backend.yml)
+- [Public Web CI](https://github.com/rah141rah-ship-it/FattahRah/actions/workflows/public-web.yml)
+- [Admin Web CI](https://github.com/rah141rah-ship-it/FattahRah/actions/workflows/admin-web.yml)
+- [Deployment Config CI — Docker Compose و Caddy](https://github.com/rah141rah-ship-it/FattahRah/actions/workflows/deployment.yml)
 
 ## وضعیت عملیاتی
 
