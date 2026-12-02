@@ -8,7 +8,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+    caches.keys().then(keys => Promise.all(keys.filter(key => ![CACHE_NAME, "fattahrah-public-data-v1", "fattahrah-offline-pdfs-v1"].includes(key)).map(key => caches.delete(key))))
   );
   self.clients.claim();
 });
