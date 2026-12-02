@@ -84,7 +84,7 @@ export async function recognizePdf({ filePath, pageCount, tempRoot = os.tmpdir()
         throw Object.assign(new Error(`Rendered page ${pageNumber} is outside the image size limit`), { code: "OCR_IMAGE_LIMIT", permanent: true });
       }
       const recognized = await runCommand("tesseract", [
-        imagePath, "stdout", "-l", "fas+eng", "--oem", "1", "--psm", "3"
+        imagePath, "stdout", "-l", "fas+eng", "--oem", "1", "--psm", "6"
       ], { timeoutMs: COMMAND_TIMEOUT_MS, maxOutputBytes: MAX_TEXT_CHARS * 4 });
       const line = cleanOcrText(recognized.toString("utf8"));
       if (line) {
