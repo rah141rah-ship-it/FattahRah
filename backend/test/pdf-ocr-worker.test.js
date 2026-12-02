@@ -76,7 +76,7 @@ test("OCR worker recognizes Persian text from a scanned PDF page", async () => {
     "draw = ImageDraw.Draw(image)",
     "draw.text((1300, 90), 'قانون', font=font, fill='black', direction='rtl', language='fa', anchor='ra')",
     "image.save(sys.argv[1], 'PDF', resolution=200)"
-  ].join("\\n");
+  ].join("\n");
   try {
     await runCommand("python3", ["-c", script, filePath]);
     const text = await recognizePdf({ filePath, pageCount: 1, tempRoot: directory });
