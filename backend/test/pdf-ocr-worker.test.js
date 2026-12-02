@@ -72,9 +72,9 @@ test("OCR worker recognizes Persian text from a scanned PDF page", async () => {
     "from PIL import Image, ImageDraw, ImageFont",
     "import sys",
     "font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 96)",
-    "image = Image.new('RGB', (1400, 300), 'white')",
+    "image = Image.new('RGB', (2400, 420), 'white')",
     "draw = ImageDraw.Draw(image)",
-    "draw.text((1300, 90), 'قانون', font=font, fill='black', direction='rtl', language='fa', anchor='ra')",
+    "draw.text((1300, 90), 'قانون و مقررات راه و راهداری', font=font, fill='black', direction='rtl', language='fa', anchor='ra')",
     "image.save(sys.argv[1], 'PDF', resolution=200)"
   ].join("\n");
   try {
