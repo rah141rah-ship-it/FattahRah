@@ -15,7 +15,7 @@ for (const key of required) {
 }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === "disable" ? false : { rejectUnauthorized: true }, max: 10 });
 const jwks = createRemoteJWKSet(new URL(process.env.OIDC_JWKS_URL));
-const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id" });
+const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id", trustProxy: true });
 
 await app.register(helmet);
 const allowedWebOrigins = (process.env.WEB_ALLOWED_ORIGINS || process.env.ADMIN_WEB_ORIGIN || "")
