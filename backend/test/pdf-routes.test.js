@@ -4,6 +4,7 @@ import Fastify from "fastify";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { pdfRoutes } from "../src/pdf-routes.js";
 
 function makeTextPdf(text) {
@@ -140,7 +141,7 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
   const storage = await mkdtemp(path.join(os.tmpdir(), "fattahrah-pdf-pg-"));
   const previousStorage = process.env.PDF_STORAGE_DIR;
   process.env.PDF_STORAGE_DIR = storage;
-  const marker = crypto.randomUUID();
+  const marker = randomUUID();
   let documentId;
   let versionId;
   let otherDocumentId;
