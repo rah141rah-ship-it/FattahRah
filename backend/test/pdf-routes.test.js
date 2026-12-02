@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { pdfRoutes } from "../src/pdf-routes.js";
+import { claimPdfOcrJob, completePdfOcrJob } from "../src/pdf-ocr-worker.js";
 
 function makeTextPdf(text) {
   const stream = `BT /F1 12 Tf 20 80 Td (${text}) Tj ET`;
@@ -234,7 +235,26 @@ test("PDF upload route integrates with real PostgreSQL, protects draft files and
     assert.equal(queuedState.rows[0].ocr_status, "PENDING");
     assert.equal(queuedState.rows[0].status, "PENDING");
     assert.equal(queuedState.rows[0].body_text, "متن دستی پیش از OCR");
+
     assert.equal(queuedState.rows[0].base_body_text, "متن دستی پیش از OCR");
+    const claimedJob = await claimPdfOcrJob(pool);
+    assert.ok(claimedJob);
+    assert.equal(Number(claimedJob.asset_id), Number(queued.json().asset_id));
+    assert.equal(claimedJob.base_body_text, "متن دستی پیش از OCR");
+    const recognizedText = "[صفحه 1]\nمتن OCR فارسی برای آزمون یکپارچگی";
+    await completePdfOcrJob(pool, claimedJob, recognizedText);
+    const completedState = await pool.query(
+      `SELECT a.ocr_status,a.extracted_text_length,j.status,v.body_text
+         FROM document_pdf_assets a
+         JOIN document_versions v ON v.id=a.version_id
+         JOIN pdf_ocr_jobs j ON j.asset_id=a.id
+        WHERE a.version_id=$1`,
+      [ocrVersionId]
+    );
+    assert.equal(completedState.rows[0].ocr_status, "COMPLETED");
+    assert.equal(completedState.rows[0].status, "COMPLETED");
+    assert.equal(completedState.rows[0].body_text, recognizedText);
+    assert.equal(completedState.rows[0].extracted_text_length, recognizedText.length);
 
     const other = await pool.query(
       `INSERT INTO documents(title,category,issuer,source_name,source_url,created_by)
