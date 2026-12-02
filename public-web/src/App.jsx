@@ -167,7 +167,7 @@ function App() {
               <div><small>شماره نسخه</small><strong>{selected.version_number || "—"}</strong></div>
               <div><small>تاریخ اثرگذاری</small><strong>{selected.effective_from || selected.effective_date || "—"}</strong></div>
             </div>
-            <div className="source-row"><span>منبع: {selected.source_name || "ثبت نشده"}</span>{selected.source_url && <a href={selected.source_url} target="_blank" rel="noreferrer">مشاهده منبع اصلی ↗</a>}</div>
+            <div className="source-row"><span>منبع: {selected.source_name || "ثبت نشده"}</span><div className="source-actions">{selected.pdf_available && <a href={`${API_BASE}/api/v1/documents/${selected.id}/pdf`} target="_blank" rel="noreferrer">مشاهده PDF اصلی ↗</a>}{selected.source_url && <a href={selected.source_url} target="_blank" rel="noreferrer">مشاهده منبع اصلی ↗</a>}</div></div>
             <article className="document-body">{selected.body_text || "متن این سند در پایگاه داده ثبت نشده است."}</article>
           </>}
         </section>
