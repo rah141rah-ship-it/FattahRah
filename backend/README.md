@@ -18,7 +18,7 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 ## راه‌اندازی
 1. PostgreSQL ایجاد کنید.
 2. فایل migrations/001_initial.sql را اجرا کنید.
-3. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
+3. فایل migrations/002_document_pdf_assets.sql را نیز اجرا کنید.\n4. برای PDFها یک volume پایدار و محدود به سرویس تعریف کنید و مسیر آن را در PDF_STORAGE_DIR قرار دهید (پیش‌فرض: /var/lib/fattahrah/pdfs). این مسیر باید در استقرار واقعی persistent باشد و از وب‌سرور عمومی مستقیماً expose نشود.\n5. یک ارائه‌دهنده OIDC با نقش‌های reader/editor/reviewer/publisher/admin پیکربندی کنید.
 4. متغیرهای محیطی را در Secret Manager میزبان قرار دهید.
 5. npm install و سپس npm start را اجرا کنید.
 
@@ -28,12 +28,12 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - GET /api/v1/documents/:id
 - GET /api/v1/documents/search?q=... (عمومی)
 - GET /api/v1/documents/:id/versions
-- GET /api/v1/documents/:id/versions/:versionId
+- GET /api/v1/documents/:id/versions/:versionId\n- GET /api/v1/documents/:id/pdf (عمومی؛ فقط PDF متصل به نسخه منتشرشده)
 - GET /api/v1/admin/session (editor/reviewer/publisher)
 - GET /api/v1/admin/documents (editor/reviewer/publisher)
 - GET /api/v1/admin/versions?status=... (editor/reviewer/publisher)
 - GET /api/v1/admin/versions/:id (editor/reviewer/publisher)
-- POST /api/v1/admin/documents (editor)
+- POST /api/v1/admin/documents (editor)\n- POST /api/v1/admin/documents/:documentId/versions/:versionId/pdf (editor؛ multipart field=file؛ فقط برای پیش‌نویس خود ثبت‌کننده)
 - POST /api/v1/admin/documents/:id/versions (editor)
 - POST /api/v1/admin/versions/:id/submit (editor)
 - POST /api/v1/admin/versions/:id/review (reviewer)
@@ -45,3 +45,14 @@ Node.js 22، Fastify، PostgreSQL و اعتبارسنجی توکن‌های OIDC
 - endpointهای مدیریتی بدون توکن معتبر صادرشده از ارائه‌دهنده OIDC کار نمی‌کنند.
 - ثبت درخواست‌ها در audit log به‌صورت append-only در سطح دیتابیس محافظت شده است؛ مجوزهای نقش باید در IdP نیز درست تعریف شوند.
 - برای بهره‌برداری عمومی، بازبینی امنیتی، تست یکپارچگی با PostgreSQL، پشتیبان‌گیری و سیاست نگهداری داده لازم است.
+
+## ورود PDF و استخراج متن
+
+- سقف حجم فایل ۲۵ مگابایت و سقف صفحات ۱۰۰۰ صفحه است.
+- نوع فایل و امضای PDF بررسی می‌شود؛ نام فایل به‌عنوان مسیر ذخیره‌سازی استفاده نمی‌شود و فایل با UUID ذخیره می‌شود.
+- SHA-256 ثبت می‌شود و بارگذاری دوباره همان فایل برای همان نسخه به‌عنوان تکراری شناسایی می‌شود.
+- استخراج متن با PDF.js انجام می‌شود. متن استخراج‌شده جایگزین body_text پیش‌نویس می‌شود؛ فایل اصلی نیز جداگانه حفظ می‌شود.
+- اگر PDF متن قابل استخراج نداشته باشد (مانند بسیاری از PDFهای اسکن‌شده)، API پاسخ OCR_REQUIRED می‌دهد و آن را به‌عنوان متن خالی یا سند آماده انتشار ثبت نمی‌کند. OCR فارسی هنوز در این نسخه پیاده‌سازی نشده است.
+- فایل اصلی فقط از endpoint عمومی سند منتشرشده قابل دریافت است؛ فایل‌های پیش‌نویس مستقیم در دسترس عموم نیستند.
+- در استقرار عملیاتی، PDF_STORAGE_DIR باید روی فضای پایدار، با مجوز محدود، backup و quota ذخیره‌سازی قرار گیرد. چند replica باید به storage مشترک امن یا object storage سازگار متصل شوند.
+- آزمون CI، ساختار parser و استخراج متن از PDF نمونه را بررسی می‌کند؛ آزمون یکپارچگی واقعی PostgreSQL و تست استقرار/دسترسی فایل هنوز انجام نشده است.
