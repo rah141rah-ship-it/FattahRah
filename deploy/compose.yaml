@@ -43,7 +43,7 @@ services:
       - "8080"
     networks:
       - backend
-      - edge
+      - api-proxy
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -64,7 +64,7 @@ services:
     expose:
       - "80"
     networks:
-      - edge
+      - frontend
     depends_on:
       - api
 
@@ -82,7 +82,7 @@ services:
     expose:
       - "80"
     networks:
-      - edge
+      - frontend
     depends_on:
       - api
 
@@ -103,7 +103,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - edge
+      - frontend
+      - api-proxy
     depends_on:
       - public-web
       - admin-web
@@ -113,7 +114,8 @@ services:
 
 networks:
   backend:
-  edge:
+  frontend:
+  api-proxy:
 
 volumes:
   postgres_data:
