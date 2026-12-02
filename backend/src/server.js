@@ -72,7 +72,14 @@ async function audit(client, actor, action, entityType, entityId, reason = "") {
   );
 }
 
-app.get("/health", async () => ({ status: "ok" }));
+app.get("/health", async (request, reply) => {
+  try {
+    await pool.query("SELECT 1");
+    return { status: "ok", database: "ok" };
+  } catch {
+    return reply.code(503).send({ status: "degraded", database: "unavailable" });
+  }
+});
 
 app.get("/api/v1/documents", async (request) => {
   const limit = Math.min(Math.max(Number(request.query?.limit) || 25, 1), 100);
