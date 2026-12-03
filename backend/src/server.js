@@ -7,6 +7,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { draftSchema, versionSchema, reviewSchema, publishSchema } from "./validation.js";
 import { pdfRoutes } from "./pdf-routes.js";
 import { startPdfOcrWorker } from "./pdf-ocr-worker.js";
+import { applyMigrations } from "./migrate.js";
 
 const { Pool } = pg;
 const required = ["DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
@@ -14,6 +15,7 @@ for (const key of required) {
   if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
 }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === "disable" ? false : { rejectUnauthorized: true }, max: 10 });
+await applyMigrations(pool);
 const jwks = createRemoteJWKSet(new URL(process.env.OIDC_JWKS_URL));
 const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id", trustProxy: true });
 
