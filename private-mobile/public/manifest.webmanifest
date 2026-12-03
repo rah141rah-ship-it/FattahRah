@@ -1,0 +1,12 @@
+{
+  "name": "فتاح‌راه خصوصی",
+  "short_name": "فتاح‌راه",
+  "description": "کتابخانه خصوصی و آفلاین اسناد راه و راهداری",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f5f2",
+  "theme_color": "#123c2d",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
