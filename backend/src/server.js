@@ -15,7 +15,12 @@ for (const key of required) {
   if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
 }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === "disable" ? false : { rejectUnauthorized: true }, max: 10 });
-await applyMigrations(pool);
+try {
+  await applyMigrations(pool);
+} catch (error) {
+  await pool.end();
+  throw error;
+}
 const jwks = createRemoteJWKSet(new URL(process.env.OIDC_JWKS_URL));
 const app = Fastify({ logger: true, bodyLimit: 2_100_000, requestIdHeader: "x-request-id", trustProxy: true });
 
