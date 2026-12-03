@@ -47,17 +47,18 @@ export async function applyMigrations(pool, directory = migrationDir, logger = c
     const applied = await client.query("SELECT migration_name,checksum FROM schema_migrations");
     const appliedByName = new Map(applied.rows.map(row => [row.migration_name, row.checksum]));
 
-    if (applied.rows.length === 0 && await isLegacySchemaComplete(client)) {
-      for (const name of files) {
+    const legacyFiles = files.filter(name => /^00[1-4]_/.test(name));
+    if (applied.rows.length === 0 && legacyFiles.length === 4 && await isLegacySchemaComplete(client)) {
+      for (const name of legacyFiles) {
         const sql = await readFile(path.join(directory, name), "utf8");
         const checksum = createHash("sha256").update(sql).digest("hex");
         await client.query(
           "INSERT INTO schema_migrations(migration_name,checksum) VALUES($1,$2)",
           [name, checksum]
         );
+        appliedByName.set(name, checksum);
       }
       logger.info?.("Existing complete FattahRah schema registered in schema_migrations");
-      return { applied: [], baselined: files.length };
     }
 
     const newlyApplied = [];
