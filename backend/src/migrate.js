@@ -40,7 +40,7 @@ export async function applyMigrations(pool, directory = migrationDir, logger = c
     `);
 
     const files = (await readdir(directory))
-      .filter(name => /^\\d+_[a-z0-9_-]+\\.sql$/i.test(name))
+      .filter(name => /^\d+_[a-z0-9_-]+\.sql$/i.test(name))
       .sort((a, b) => a.localeCompare(b, "en"));
 
     if (!files.length) throw new Error("No numbered SQL migration files found");
