@@ -1,0 +1,28 @@
+name: Private Mobile CI
+on:
+  push:
+    paths:
+      - "private-mobile/**"
+      - ".github/workflows/private-mobile.yml"
+  pull_request:
+    paths:
+      - "private-mobile/**"
+      - ".github/workflows/private-mobile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: private-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: private-mobile/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
