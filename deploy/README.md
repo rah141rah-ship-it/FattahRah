@@ -51,13 +51,15 @@ Caddy پس از دسترسی DNS و پورت‌ها، TLS را خودکار بر
 
 ## پایگاه داده و Migrationها
 
-در راه‌اندازی اول و فقط وقتی volume دیتابیس خالی باشد، PostgreSQL فایل‌های SQL را از پوشه `backend/migrations` به ترتیب نام اجرا می‌کند (001 تا 004). در صورت استفاده از volume قدیمی، فایل‌های اجرا نشده را دستی و دقیقاً یک‌بار اعمال کنید؛ مثال برای Migration چهارم:
+API پیش از شروع پذیرش درخواست‌ها، Migrationهای شماره‌گذاری‌شده را از پوشه `backend/migrations` اجرا می‌کند. نام، SHA-256 و زمان اجرای هر Migration در جدول `schema_migrations` ثبت می‌شود. اجرای هم‌زمان چند نمونه API با قفل advisory پایگاه داده هماهنگ می‌شود؛ هر Migration در تراکنش مستقل اجرا می‌شود و در صورت شکست، همان Migration rollback خواهد شد. تغییر فایل Migration پس از اعمال، با خطای checksum متوقف می‌شود؛ اصلاح ساختار باید با Migration جدید انجام شود.
+
+در volumeهای قدیمی که ساختار کامل نسخه قبلی فتاح‌راه را دارند، runner وجود جداول، ستون‌ها، triggerها و constraintهای کلیدی را بررسی و نسخه‌های موجود را baseline می‌کند. اگر ساختار ناقص یا ناشناخته باشد، راه‌اندازی متوقف می‌شود تا از اعمال حدسی SQL روی داده‌های موجود جلوگیری شود.
+
+قبل از به‌روزرسانی محیط عملیاتی از دیتابیس پشتیبان بگیرید. برای مشاهده وضعیت:
 
 ```bash
-docker compose exec -T db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < ../backend/migrations/004_pdf_ocr_queue.sql
+docker compose exec db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT migration_name, applied_at FROM schema_migrations ORDER BY migration_name"'
 ```
-
-قبل از هر Migration از پایگاه داده پشتیبان بگیرید. برنامه فعلاً migration runner خودکار یا جدول ثبت نسخه Migration ندارد.
 
 ## پشتیبان‌گیری و نگهداری
 
