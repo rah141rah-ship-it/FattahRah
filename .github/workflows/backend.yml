@@ -34,6 +34,16 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --no-audit --no-fund
+      - name: Verify migration runner on a fresh database
+        env:
+          PGPASSWORD: postgres
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/fattahrah_migration_test
+          PGSSL: disable
+        run: |
+          createdb -h localhost -U postgres fattahrah_migration_test
+          npm run migrate
+          npm run migrate
+          test "$(psql -h localhost -U postgres -d fattahrah_migration_test -tAc 'SELECT count(*) FROM schema_migrations')" = "4"
       - name: Apply database migrations
         env:
           PGPASSWORD: postgres
