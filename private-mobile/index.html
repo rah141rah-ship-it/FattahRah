@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123c2d">
+  <meta name="description" content="نسخه خصوصی و آفلاین فتاح‌راه">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>فتاح‌راه | نسخه خصوصی</title>
+</head>
+<body>
+  <main id="app">
+    <header class="top">
+      <div class="mark">F</div>
+      <div><h1>فتاح‌راه</h1><p>کتابخانه خصوصی اسناد راه و راهداری</p></div>
+      <span class="private-tag">فقط روی این دستگاه</span>
+    </header>
+    <section class="intro">
+      <h2>کتابخانه شخصی قوانین و مقررات</h2>
+      <p>فایل‌ها و متن استخراج‌شده در حافظه همین گوشی نگهداری می‌شوند؛ برای جست‌وجو و مطالعه به اینترنت نیاز ندارید.</p>
+    </section>
+    <section class="actions">
+      <label class="add" for="pdfFiles">＋ افزودن فایل PDF</label>
+      <input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+      <button id="install" hidden>نصب روی صفحه اصلی</button>
+    </section>
+    <section class="stats">
+      <div><strong id="count">۰</strong><span>سند ذخیره‌شده</span></div>
+      <div><strong id="storage">—</strong><span>فضای استفاده‌شده</span></div>
+      <div><strong id="state">آفلاین</strong><span>حالت برنامه</span></div>
+    </section>
+    <section class="library">
+      <div class="section-title"><h2>اسناد من</h2><button id="refresh" class="quiet">به‌روزرسانی</button></div>
+      <input id="search" class="search" type="search" placeholder="جست‌وجو در عنوان و متن اسناد…">
+      <p id="message" class="message">هنوز سندی اضافه نشده است. فایل‌های PDF را از حافظه گوشی انتخاب کنید.</p>
+      <div id="documents" class="documents"></div>
+    </section>
+    <footer>طراح و صاحب ایده: مهدی فتاحی · نسخه خصوصی فتاح‌راه</footer>
+  </main>
+  <dialog id="viewer">
+    <div class="viewer-head"><strong id="viewerTitle"></strong><button id="closeViewer" aria-label="بستن">×</button></div>
+    <div id="viewerText" class="viewer-text"></div>
+    <div class="viewer-actions"><a id="openPdf" target="_blank" rel="noopener">بازکردن PDF اصلی</a><button id="deleteDoc" class="danger">حذف از گوشی</button></div>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
