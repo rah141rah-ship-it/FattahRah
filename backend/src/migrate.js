@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -93,7 +93,7 @@ export async function applyMigrations(pool, directory = migrationDir, logger = c
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
