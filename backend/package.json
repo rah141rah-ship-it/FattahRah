@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/pdf-routes.js && node --check src/pdf-ocr-worker.js",
+    "check": "node --check src/server.js && node --check src/migrate.js && node --check src/pdf-routes.js && node --check src/pdf-ocr-worker.js",
     "migrate": "node src/migrate.js"
   },
   "dependencies": {
